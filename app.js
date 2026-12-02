@@ -143,45 +143,45 @@ function cargarPosiciones() {
 function cargarCopa() {
     const cont = document.getElementById('copaContainer');
     cont.innerHTML = '';
-    const conferencias = db.cup?.children || [];
 
-    if (!conferencias.length) {
-        cont.innerHTML = '<p style="color:#94a3b8;">Aún no hay tablas de grupos disponibles para la NBA Cup.</p>';
-        return;
-    }
+    // Buscar partidos marcados como NBA Cup en el scoreboard
+    const eventos = db.scoreboard?.events || [];
+    const partidosCopa = eventos.filter(ev => {
+        const nota = JSON.stringify(ev.competitions?.[0]?.notes || '').toLowerCase();
+        return ev.season?.type === 6 || nota.includes('cup');
+    });
 
-    conferencias.forEach(conf => {
-        const grupos = conf.children || [conf];
-        grupos.forEach(grupo => {
-            const entries = grupo.standings?.entries || [];
-            if (!entries.length) return;
-
-            const ordenada = [...entries].sort((a, b) => {
-                const pctA = a.stats.find(s => s.name === 'winPercent')?.value || 0;
-                const pctB = b.stats.find(s => s.name === 'winPercent')?.value || 0;
-                return pctB - pctA;
-            });
-
-            let filas = '';
-            ordenada.forEach((item, i) => {
-                const g = item.stats.find(s => s.name === 'wins')?.value || 0;
-                const p = item.stats.find(s => s.name === 'losses')?.value || 0;
-                const diff = item.stats.find(s => s.name === 'differential')?.displayValue || '-';
-                filas += `<tr><td>${i + 1}. <strong>${item.team.displayName}</strong></td><td>${g} - ${p}</td><td style="color:#94a3b8;">${diff}</td></tr>`;
-            });
+    if (partidosCopa.length > 0) {
+        partidosCopa.forEach(ev => {
+            const comp = ev.competitions[0];
+            const home = comp.competitors.find(c => c.homeAway === 'home');
+            const away = comp.competitors.find(c => c.homeAway === 'away');
+            const hora = new Date(ev.date).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            const notaTexto = comp.notes?.[0]?.headline || 'Emirates NBA Cup 2026';
 
             cont.innerHTML += `
                 <div class="copa-card">
-                    <div class="copa-titulo">${grupo.name || conf.name}</div>
-                    <table>
-                        <thead><tr><th>Equipo</th><th>G-P</th><th>Dif</th></tr></thead>
-                        <tbody>${filas}</tbody>
-                    </table>
+                    <div class="copa-titulo">🏆 ${notaTexto}</div>
+                    <div style="font-size:1.1rem; margin: 8px 0;">
+                        <strong>${away.team.displayName}</strong> (${away.score}) @ <strong>${home.team.displayName}</strong> (${home.score})
+                    </div>
+                    <div style="color:#38bdf8; font-size:0.85rem;">${ev.status.type.state === 'pre' ? hora + ' hs' : ev.status.type.detail}</div>
                 </div>
             `;
         });
-    });
+    } else {
+        cont.innerHTML = `
+            <div class="copa-card" style="grid-column: 1 / -1;">
+                <div class="copa-titulo">📅 Estado de la Emirates NBA Cup 2026</div>
+                <p style="color:#cbd5e1; font-size:0.95rem; line-height:1.5;">
+                    No hay partidos de eliminación directa de la NBA Cup programados en la jornada de hoy. 
+                    Cuando se disputen los <strong>Cuartos de Final, Semifinales o la Final en Las Vegas</strong>, los cruces y marcadores aparecerán automáticamente aquí.
+                </p>
+            </div>
+        `;
+    }
 }
+
 
 iniciarApp();
 
