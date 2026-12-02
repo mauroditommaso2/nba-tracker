@@ -25,7 +25,7 @@ async function iniciarApp() {
         cargarPartidos();
         cargarPosiciones();
     } catch (e) {
-        document.getElementById('nombreEquipo').textContent = "Error cargando nba_data.json: " + e.message;
+        document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
 }
 
@@ -39,36 +39,62 @@ function cargarEquipo() {
     document.getElementById('recordEquipo').textContent = `Abreviatura: ${eq.abbreviation} | Sede: ${eq.location}`;
     document.getElementById('proximoPartido').textContent = `Sincronizado en vivo`;
 
+    // 1. Buscar lesionados reales del equipo
+    let lesionados = [], enDuda = [], nombresFuera = new Set();
+    const grupoLesion = (db.injuries?.injuries || []).find(g => g.id === teamId || g.displayName === eq.displayName);
+    (grupoLesion?.injuries || []).forEach(inj => {
+        const nom = inj.athlete?.displayName || 'Jugador';
+        const st = inj.status || 'Out';
+        if (st.toLowerCase().includes('out')) {
+            lesionados.push({ nombre: nom, detalle: st });
+            nombresFuera.add(nom);
+        } else {
+            enDuda.push({ nombre: nom, detalle: st });
+        }
+    });
+
+    // 2. Cruzar plantel con estadísticas reales (PTS, REB, AST, %TC)
     const rosterData = db.rosters[teamId] || { athletes: [] };
-    let lesionados = [], enDuda = [], jugadores = [];
+    const statsData = db.stats?.[teamId]?.results || [];
+    let jugadores = [];
 
     (rosterData.athletes || []).forEach(p => {
-        const st = p.injuries?.[0];
-        if (st) {
-            if (st.status.toLowerCase().includes('out')) lesionados.push({ nombre: p.displayName, detalle: st.status });
-            else enDuda.push({ nombre: p.displayName, detalle: st.status });
-        }
+        const stObj = statsData.find(r => r.athlete?.id === p.id);
+        const cats = stObj?.statistics?.splits?.categories || [];
+        const off = cats.find(c => c.name === 'offensive')?.stats || [];
+        const gen = cats.find(c => c.name === 'general')?.stats || [];
+
+        const pts = parseFloat(off.find(s => s.name === 'avgPoints')?.value || 0);
+        const reb = parseFloat(gen.find(s => s.name === 'avgRebounds')?.value || 0);
+        const ast = parseFloat(off.find(s => s.name === 'avgAssists')?.value || 0);
+        const fg = parseFloat(off.find(s => s.name === 'fieldGoalPct')?.value || 0);
+
         jugadores.push({
             nombre: p.displayName,
             pos: p.position?.abbreviation || '-',
-            edad: p.age || '-',
-            altura: p.displayHeight || '-',
-            peso: p.displayWeight || '-',
-            fuera: st && st.status.toLowerCase().includes('out')
+            pts: pts.toFixed(1),
+            reb: reb.toFixed(1),
+            ast: ast.toFixed(1),
+            fg: fg.toFixed(1),
+            ptsNum: pts,
+            fuera: nombresFuera.has(p.displayName)
         });
     });
 
+    // Ordenar de mayor a menor anotador para proyectar el quinteto titular sano
+    jugadores.sort((a, b) => b.ptsNum - a.ptsNum);
     const quinteto = jugadores.filter(j => !j.fuera).slice(0, 5);
+
     const qDiv = document.getElementById('quintetoContainer');
     const tBody = document.getElementById('tablaStats');
     qDiv.innerHTML = ''; tBody.innerHTML = '';
 
     quinteto.forEach(j => {
-        qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}"><div class="posicion">${j.pos}</div><div class="jugador-nombre">${j.nombre}</div><div class="stats-mini">${j.altura} | ${j.edad} años</div></div>`;
+        qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}"><div class="posicion">${j.pos}</div><div class="jugador-nombre">${j.nombre}</div><div class="stats-mini">${j.pts} PTS | ${j.reb} REB | ${j.ast} AST</div></div>`;
     });
 
     jugadores.forEach(j => {
-        tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.altura}</td><td>${j.peso}</td><td>${j.edad}</td><td>${j.fuera ? 'Baja' : 'Activo'}</td></tr>`;
+        tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.pts}</td><td>${j.reb}</td><td>${j.ast}</td><td>${j.fg}%</td></tr>`;
     });
 
     document.getElementById('listaLesionados').innerHTML = lesionados.length ? lesionados.map(l => `<div class="lesion-item"><span>${l.nombre}</span><span class="tag-out">${l.detalle}</span></div>`).join('') : '<div style="color:#64748b; font-size:0.85rem;">Sin bajas confirmadas</div>';
@@ -95,7 +121,14 @@ function cargarPosiciones() {
     const llenarTabla = (lista, idTabla) => {
         const tbody = document.getElementById(idTabla);
         tbody.innerHTML = '';
-        lista.forEach((item, idx) => {
+        // Ordenar de mayor a menor porcentaje de victorias
+        const ordenada = [...lista].sort((a, b) => {
+            const pctA = a.stats.find(s => s.name === 'winPercent')?.value || 0;
+            const pctB = b.stats.find(s => s.name === 'winPercent')?.value || 0;
+            return pctB - pctA;
+        });
+
+        ordenada.forEach((item, idx) => {
             const g = item.stats.find(s => s.name === 'wins')?.value || 0;
             const p = item.stats.find(s => s.name === 'losses')?.value || 0;
             const pos = idx + 1;
@@ -108,3 +141,4 @@ function cargarPosiciones() {
 }
 
 iniciarApp();
+
