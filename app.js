@@ -1,4 +1,11 @@
+const PROXY = 'https://allorigins.win';
 let listaEquipos = [];
+
+async function pedirESPN(url) {
+    const res = await fetch(PROXY + encodeURIComponent(url));
+    if (!res.ok) throw new Error('Error de red');
+    return await res.json();
+}
 
 function cambiarSolapa(nombre, boton) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -9,9 +16,7 @@ function cambiarSolapa(nombre, boton) {
 
 async function iniciarApp() {
     try {
-        // 1. Cargar los 30 equipos reales
-        const resTeams = await fetch('https://espn.com');
-        const dataTeams = await resTeams.json();
+        const dataTeams = await pedirESPN('https://espn.com');
         listaEquipos = dataTeams.sports[0].leagues[0].teams.map(t => t.team).sort((a, b) => a.displayName.localeCompare(b.displayName));
 
         const selector = document.getElementById('teamSelector');
@@ -24,24 +29,22 @@ async function iniciarApp() {
         cargarPartidos();
         cargarPosiciones();
     } catch (e) {
-        document.getElementById('nombreEquipo').textContent = "Error de conexión con ESPN";
+        document.getElementById('nombreEquipo').textContent = "Reintentando conexión...";
+        console.error(e);
     }
 }
 
 async function cargarEquipo() {
     const teamId = document.getElementById('teamSelector').value;
-    document.getElementById('nombreEquipo').textContent = "Cargando datos reales...";
+    document.getElementById('nombreEquipo').textContent = "Cargando plantel y stats...";
     
     try {
-        // Datos del equipo y próximo partido
-        const resEq = await fetch(`https://espn.com{teamId}`);
-        const dataEq = await resEq.json();
+        const dataEq = await pedirESPN(`https://espn.com{teamId}`);
         const eq = dataEq.team;
 
         document.getElementById('nombreEquipo').textContent = eq.displayName;
         document.getElementById('nombreEquipo').style.color = '#' + (eq.color || '38bdf8');
-        const record = eq.record?.items?.[0]?.summary || '0-0';
-        document.getElementById('recordEquipo').textContent = `Récord 2026-27: ${record}`;
+        document.getElementById('recordEquipo').textContent = `Récord 2026-27: ${eq.record?.items?.[0]?.summary || '0-0'}`;
 
         const prox = eq.nextEvent?.[0];
         if (prox) {
@@ -51,12 +54,11 @@ async function cargarEquipo() {
             document.getElementById('proximoPartido').textContent = "Sin partidos próximos";
         }
 
-        // Plantel, lesiones y estadísticas reales
-        const resStats = await fetch(`https://espn.com{teamId}/athletes/statistics`);
-        const dataStats = await resStats.json();
-        
-        const resRoster = await fetch(`https://espn.com{teamId}/roster`);
-        const dataRoster = await resRoster.json();
+        const dataRoster = await pedirESPN(`https://espn.com{teamId}/roster`);
+        let dataStats = { results: [] };
+        try {
+            dataStats = await pedirESPN(`https://espn.com{teamId}/athletes/statistics`);
+        } catch (errStats) {}
 
         let lesionados = [], enDuda = [], jugadores = [];
 
@@ -64,13 +66,11 @@ async function cargarEquipo() {
             grupo.items.forEach(p => {
                 const st = p.injuries?.[0];
                 if (st) {
-                    const estado = st.status.toLowerCase();
-                    if (estado.includes('out')) lesionados.push({ nombre: p.displayName, detalle: st.status });
+                    if (st.status.toLowerCase().includes('out')) lesionados.push({ nombre: p.displayName, detalle: st.status });
                     else enDuda.push({ nombre: p.displayName, detalle: st.status });
                 }
                 
-                // Buscar estadísticas del jugador
-                const statObj = dataStats.results?.find(r => r.athlete.id === p.id);
+                const statObj = dataStats.results?.find(r => r.athlete?.id === p.id);
                 const cats = statObj?.statistics?.splits?.categories || [];
                 const off = cats.find(c => c.name === 'offensive')?.stats || [];
                 const gen = cats.find(c => c.name === 'general')?.stats || [];
@@ -89,7 +89,6 @@ async function cargarEquipo() {
             });
         });
 
-        // Ordenar por puntos para proyectar quinteto titular sano y tabla
         jugadores.sort((a, b) => b.pts - a.pts);
         const quinteto = jugadores.filter(j => !j.fuera).slice(0, 5);
 
@@ -109,15 +108,14 @@ async function cargarEquipo() {
         document.getElementById('listaEnDuda').innerHTML = enDuda.length ? enDuda.map(d => `<div class="lesion-item"><span>${d.nombre}</span><span class="tag-gtd">${d.detalle}</span></div>`).join('') : '<div style="color:#64748b; font-size:0.85rem;">Sin jugadores en duda</div>';
 
     } catch (err) {
-        console.error(err);
+        document.getElementById('nombreEquipo').textContent = "Error al cargar equipo";
     }
 }
 
 async function cargarPartidos() {
     const cont = document.getElementById('partidosContainer');
     cont.innerHTML = 'Cargando partidos reales...';
-    const res = await fetch('https://espn.com');
-    const data = await res.json();
+    const data = await pedirESPN('https://espn.com');
     cont.innerHTML = '';
 
     data.events.forEach(ev => {
@@ -134,8 +132,7 @@ async function cargarPartidos() {
 }
 
 async function cargarPosiciones() {
-    const res = await fetch('https://espn.com');
-    const data = await res.json();
+    const data = await pedirESPN('https://espn.com');
     const este = data.children[0].standings.entries;
     const oeste = data.children[1].standings.entries;
 
@@ -153,7 +150,10 @@ async function cargarPosiciones() {
 
     llenarTabla(este, 'tablaEste');
     llenarTabla(oeste, 'tablaOeste');
-    document.getElementById('copaContainer').innerHTML = `<div class="copa-card"><div class="copa-titulo">Fase Eliminatoria NBA Cup 2026</div><p style="color:#cbd5e1; font-size:0.9rem;">Los partidos de Copa se reflejan automáticamente en la solapa Partidos y suman para la tabla general.</p></div>`;
+    document.getElementById('copaContainer').innerHTML = `<div class="copa-card"><div class="copa-titulo">Emirates NBA Cup 2026</div><p style="color:#cbd5e1; font-size:0.9rem;">Los partidos de Copa se reflejan en tiempo real en la solapa Partidos.</p></div>`;
 }
+
+iniciarApp();
+
 
 iniciarApp();
