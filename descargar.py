@@ -60,6 +60,7 @@ for t in teams["sports"][0]["leagues"][0]["teams"]:
         pass
 
 todo = {
+    "updated_at": ahora.isoformat(),
     "teams": teams,
     "scoreboard": scoreboard,
     "week_games": {"events": list(week_dict.values())},
