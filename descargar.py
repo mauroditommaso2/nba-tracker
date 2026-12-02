@@ -1,25 +1,31 @@
-import urllib.request
+from curl_cffi import requests
 import json
-import gzip
-
-headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-    "Accept": "application/json",
-    "Accept-Encoding": "gzip",
-    "Referer": "https://nba.com"
-}
 
 def bajar(url):
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as r:
-        raw = r.read()
-        if r.info().get("Content-Encoding") == "gzip":
-            raw = gzip.decompress(raw)
-        return json.loads(raw.decode("utf-8"))
+    r = requests.get(url, impersonate="chrome120", timeout=20)
+    r.raise_for_status()
+    return r.json()
 
-hoy = bajar("https://nba.com")
+teams = bajar("https://espn.com")
+scoreboard = bajar("https://espn.com")
+standings = bajar("https://espn.com")
+
+rosters = {}
+for t in teams["sports"][0]["leagues"][0]["teams"]:
+    tid = t["team"]["id"]
+    try:
+        rosters[tid] = bajar(f"https://espn.com{tid}/roster")
+    except Exception:
+        rosters[tid] = {"athletes": []}
+
+todo = {
+    "teams": teams,
+    "scoreboard": scoreboard,
+    "standings": standings,
+    "rosters": rosters
+}
 
 with open("nba_data.json", "w", encoding="utf-8") as f:
-    json.dump({"scoreboard": hoy}, f, ensure_ascii=False)
+    json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO! Partidos de hoy:", len(hoy["scoreboard"]["games"]))
+print("EXITO TOTAL! Equipos descargados:", len(rosters))
