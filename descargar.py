@@ -11,12 +11,13 @@ u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc
 u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
 u_inj   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
 u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
+u_pstat = dec("aHR0cHM6Ly9zaXRlLndlYi5hcGkuZXNwbi5jb20vYXBpcy9jb21tb24vdjMvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3N0YXRpc3RpY3MvYnlhdGhsZXRlP2lzcXVhbGlmaWVkPWZhbHNlJmxpbWl0PTYwMA==")
 
 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
 def bajar(url):
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=25) as r:
         return json.loads(r.read().decode("utf-8"))
 
 teams = bajar(u_teams)
@@ -28,8 +29,12 @@ try:
 except Exception:
     injuries = {"injuries": []}
 
+try:
+    player_stats = bajar(u_pstat)
+except Exception:
+    player_stats = {"athletes": []}
+
 rosters = {}
-stats = {}
 cup_dict = {}
 week_dict = {}
 
@@ -43,10 +48,6 @@ for t in teams["sports"][0]["leagues"][0]["teams"]:
         rosters[tid] = bajar(u_base + str(tid) + "/roster")
     except Exception:
         rosters[tid] = {"athletes": []}
-    try:
-        stats[tid] = bajar(u_base + str(tid) + "/athletes/statistics")
-    except Exception:
-        stats[tid] = {"results": []}
     try:
         sch = bajar(u_base + str(tid) + "/schedule")
         for ev in sch.get("events", []):
@@ -66,11 +67,14 @@ todo = {
     "cup_games": {"events": list(cup_dict.values())},
     "injuries": injuries,
     "rosters": rosters,
-    "stats": stats
+    "player_stats": player_stats
 }
 
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
+
+print("EXITO! Jugadores con stats:", len(player_stats.get("athletes", [])))
+
 
 print("EXITO! Partidos semana:", len(week_dict))
 
