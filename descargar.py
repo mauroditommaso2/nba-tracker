@@ -5,10 +5,10 @@ import base64
 def dec(s):
     return base64.b64decode(s).decode("utf-8")
 
-# Direcciones codificadas para que el navegador no las recorte al pegar
 u_teams = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
 u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
 u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
+u_inj   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
 u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
 
 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -21,23 +21,35 @@ def bajar(url):
 teams = bajar(u_teams)
 scoreboard = bajar(u_score)
 standings = bajar(u_stand)
+try:
+    injuries = bajar(u_inj)
+except Exception:
+    injuries = {"injuries": []}
 
 rosters = {}
+stats = {}
 for t in teams["sports"][0]["leagues"][0]["teams"]:
     tid = t["team"]["id"]
     try:
         rosters[tid] = bajar(u_base + str(tid) + "/roster")
     except Exception:
         rosters[tid] = {"athletes": []}
+    try:
+        stats[tid] = bajar(u_base + str(tid) + "/athletes/statistics")
+    except Exception:
+        stats[tid] = {"results": []}
 
 todo = {
     "teams": teams,
     "scoreboard": scoreboard,
     "standings": standings,
-    "rosters": rosters
+    "injuries": injuries,
+    "rosters": rosters,
+    "stats": stats
 }
 
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO TOTAL! Equipos descargados:", len(rosters))
+print("EXITO TOTAL! Equipos:", len(rosters))
+
