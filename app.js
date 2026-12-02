@@ -23,7 +23,7 @@ async function iniciarApp() {
         cargarPartidos();
         cargarPosiciones();
     } catch (e) {
-        document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
+        document.getElementById('nombreEquipo').textContent = "Error inicio: " + e.message;
     }
 }
 
@@ -53,21 +53,23 @@ async function cargarEquipo() {
 
         let lesionados = [], enDuda = [], jugadores = [];
 
-        dataRoster.athletes.forEach(grupo => {
-            grupo.items.forEach(p => {
-                const st = p.injuries?.[0];
-                if (st) {
-                    if (st.status.toLowerCase().includes('out')) lesionados.push({ nombre: p.displayName, detalle: st.status });
-                    else enDuda.push({ nombre: p.displayName, detalle: st.status });
-                }
-                
-                jugadores.push({
-                    nombre: p.displayName,
-                    pos: p.position?.abbreviation || '-',
-                    pts: p.statistics?.splits?.categories?.[0]?.stats?.find(s => s.name === 'avgPoints')?.value || '-',
-                    reb: '-', ast: '-', fg: '-',
-                    fuera: st && st.status.toLowerCase().includes('out')
-                });
+        // En NBA, athletes es una lista directa de jugadores
+        const listaJugadores = Array.isArray(dataRoster.athletes) ? dataRoster.athletes : [];
+
+        listaJugadores.forEach(p => {
+            const st = p.injuries?.[0];
+            if (st) {
+                if (st.status.toLowerCase().includes('out')) lesionados.push({ nombre: p.displayName, detalle: st.status });
+                else enDuda.push({ nombre: p.displayName, detalle: st.status });
+            }
+            
+            jugadores.push({
+                nombre: p.displayName,
+                pos: p.position?.abbreviation || '-',
+                edad: p.age || '-',
+                altura: p.displayHeight || '-',
+                peso: p.displayWeight || '-',
+                fuera: st && st.status.toLowerCase().includes('out')
             });
         });
 
@@ -77,56 +79,65 @@ async function cargarEquipo() {
         qDiv.innerHTML = ''; tBody.innerHTML = '';
 
         quinteto.forEach(j => {
-            qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}"><div class="posicion">${j.pos}</div><div class="jugador-nombre">${j.nombre}</div><div class="stats-mini">Titular Proyectado</div></div>`;
+            qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}"><div class="posicion">${j.pos}</div><div class="jugador-nombre">${j.nombre}</div><div class="stats-mini">${j.altura} | ${j.edad} años</div></div>`;
         });
 
         jugadores.forEach(j => {
-            tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.pts}</td><td>${j.reb}</td><td>${j.ast}</td><td>${j.fg}</td></tr>`;
+            tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.altura}</td><td>${j.peso}</td><td>${j.edad}</td><td>${j.fuera ? 'Baja' : 'Activo'}</td></tr>`;
         });
 
         document.getElementById('listaLesionados').innerHTML = lesionados.length ? lesionados.map(l => `<div class="lesion-item"><span>${l.nombre}</span><span class="tag-out">${l.detalle}</span></div>`).join('') : '<div style="color:#64748b; font-size:0.85rem;">Sin bajas confirmadas</div>';
         document.getElementById('listaEnDuda').innerHTML = enDuda.length ? enDuda.map(d => `<div class="lesion-item"><span>${d.nombre}</span><span class="tag-gtd">${d.detalle}</span></div>`).join('') : '<div style="color:#64748b; font-size:0.85rem;">Sin jugadores en duda</div>';
 
     } catch (err) {
-        document.getElementById('nombreEquipo').textContent = "Error equipo: " + err.message;
+        document.getElementById('nombreEquipo').textContent = "Error plantel: " + err.message;
     }
 }
 
 async function cargarPartidos() {
     const cont = document.getElementById('partidosContainer');
-    const res = await fetch('https://espn.com');
-    const data = await res.json();
-    cont.innerHTML = '';
+    try {
+        const res = await fetch('https://espn.com');
+        const data = await res.json();
+        cont.innerHTML = '';
 
-    data.events.forEach(ev => {
-        const comp = ev.competitions[0];
-        const home = comp.competitors.find(c => c.homeAway === 'home');
-        const away = comp.competitors.find(c => c.homeAway === 'away');
-        const state = ev.status.type.state;
-        const clase = state === 'in' ? 'estado-vivo' : (state === 'post' ? 'estado-fin' : 'estado-prox');
-        const hora = new Date(ev.date).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-        const textoEstado = state === 'pre' ? `PRÓXIMO - ${hora} hs` : ev.status.type.detail;
+        data.events.forEach(ev => {
+            const comp = ev.competitions[0];
+            const home = comp.competitors.find(c => c.homeAway === 'home');
+            const away = comp.competitors.find(c => c.homeAway === 'away');
+            const state = ev.status.type.state;
+            const clase = state === 'in' ? 'estado-vivo' : (state === 'post' ? 'estado-fin' : 'estado-prox');
+            const hora = new Date(ev.date).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+            const textoEstado = state === 'pre' ? `PRÓXIMO - ${hora} hs` : ev.status.type.detail;
 
-        cont.innerHTML += `<div class="partido-card"><div><div class="${clase}">${textoEstado}</div><div style="font-size:1.1rem; margin-top:5px;"><strong>${away.team.displayName}</strong> (${away.score}) @ <strong>${home.team.displayName}</strong> (${home.score})</div></div></div>`;
-    });
+            cont.innerHTML += `<div class="partido-card"><div><div class="${clase}">${textoEstado}</div><div style="font-size:1.1rem; margin-top:5px;"><strong>${away.team.displayName}</strong> (${away.score}) @ <strong>${home.team.displayName}</strong> (${home.score})</div></div></div>`;
+        });
+    } catch (e) {
+        cont.innerHTML = "Error partidos: " + e.message;
+    }
 }
 
 async function cargarPosiciones() {
-    const res = await fetch('https://espn.com');
-    const data = await res.json();
-    const llenarTabla = (lista, idTabla) => {
-        const tbody = document.getElementById(idTabla);
-        tbody.innerHTML = '';
-        lista.forEach((item, idx) => {
-            const g = item.stats.find(s => s.name === 'wins')?.value || 0;
-            const p = item.stats.find(s => s.name === 'losses')?.value || 0;
-            const pos = idx + 1;
-            const zona = pos <= 6 ? '<span class="badge-playoff">Playoffs</span>' : (pos <= 10 ? '<span class="badge-playin">Play-In</span>' : '-');
-            tbody.innerHTML += `<tr><td>${pos}</td><td><strong>${item.team.displayName}</strong></td><td>${g}</td><td>${p}</td><td>${zona}</td></tr>`;
-        });
-    };
-    llenarTabla(data.children[0].standings.entries, 'tablaEste');
-    llenarTabla(data.children[1].standings.entries, 'tablaOeste');
+    try {
+        const res = await fetch('https://espn.com');
+        const data = await res.json();
+        const llenarTabla = (lista, idTabla) => {
+            const tbody = document.getElementById(idTabla);
+            tbody.innerHTML = '';
+            lista.forEach((item, idx) => {
+                const g = item.stats.find(s => s.name === 'wins')?.value || 0;
+                const p = item.stats.find(s => s.name === 'losses')?.value || 0;
+                const pos = idx + 1;
+                const zona = pos <= 6 ? '<span class="badge-playoff">Playoffs</span>' : (pos <= 10 ? '<span class="badge-playin">Play-In</span>' : '-');
+                tbody.innerHTML += `<tr><td>${pos}</td><td><strong>${item.team.displayName}</strong></td><td>${g}</td><td>${p}</td><td>${zona}</td></tr>`;
+            });
+        };
+        llenarTabla(data.children[0].standings.entries, 'tablaEste');
+        llenarTabla(data.children[1].standings.entries, 'tablaOeste');
+    } catch (e) {
+        console.error(e);
+    }
 }
 
 iniciarApp();
+
