@@ -24,6 +24,7 @@ async function iniciarApp() {
         cargarEquipo();
         cargarPartidos();
         cargarPosiciones();
+        cargarCopa();
     } catch (e) {
         document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
@@ -138,6 +139,48 @@ function cargarPosiciones() {
     };
     llenarTabla(db.standings.children[0].standings.entries, 'tablaEste');
     llenarTabla(db.standings.children[1].standings.entries, 'tablaOeste');
+}
+function cargarCopa() {
+    const cont = document.getElementById('copaContainer');
+    cont.innerHTML = '';
+    const conferencias = db.cup?.children || [];
+
+    if (!conferencias.length) {
+        cont.innerHTML = '<p style="color:#94a3b8;">Aún no hay tablas de grupos disponibles para la NBA Cup.</p>';
+        return;
+    }
+
+    conferencias.forEach(conf => {
+        const grupos = conf.children || [conf];
+        grupos.forEach(grupo => {
+            const entries = grupo.standings?.entries || [];
+            if (!entries.length) return;
+
+            const ordenada = [...entries].sort((a, b) => {
+                const pctA = a.stats.find(s => s.name === 'winPercent')?.value || 0;
+                const pctB = b.stats.find(s => s.name === 'winPercent')?.value || 0;
+                return pctB - pctA;
+            });
+
+            let filas = '';
+            ordenada.forEach((item, i) => {
+                const g = item.stats.find(s => s.name === 'wins')?.value || 0;
+                const p = item.stats.find(s => s.name === 'losses')?.value || 0;
+                const diff = item.stats.find(s => s.name === 'differential')?.displayValue || '-';
+                filas += `<tr><td>${i + 1}. <strong>${item.team.displayName}</strong></td><td>${g} - ${p}</td><td style="color:#94a3b8;">${diff}</td></tr>`;
+            });
+
+            cont.innerHTML += `
+                <div class="copa-card">
+                    <div class="copa-titulo">${grupo.name || conf.name}</div>
+                    <table>
+                        <thead><tr><th>Equipo</th><th>G-P</th><th>Dif</th></tr></thead>
+                        <tbody>${filas}</tbody>
+                    </table>
+                </div>
+            `;
+        });
+    });
 }
 
 iniciarApp();
