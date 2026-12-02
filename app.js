@@ -12,6 +12,12 @@ async function iniciarApp() {
     try {
         const res = await fetch('nba_data.json?t=' + Date.now());
         db = await res.json();
+        
+        if (db.updated_at) {
+            const fAct = new Date(db.updated_at).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+            document.getElementById('ultimaActualizacion').textContent = `🕒 Última actualización: ${fAct} hs`;
+        }
+
 
         listaEquipos = db.teams.sports[0].leagues[0].teams.map(t => t.team).sort((a, b) => a.displayName.localeCompare(b.displayName));
 
