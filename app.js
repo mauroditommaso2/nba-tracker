@@ -1,11 +1,4 @@
-const PROXY = 'https://allorigins.win';
 let listaEquipos = [];
-
-async function pedirESPN(url) {
-    const res = await fetch(PROXY + encodeURIComponent(url));
-    if (!res.ok) throw new Error('Error de red');
-    return await res.json();
-}
 
 function cambiarSolapa(nombre, boton) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -16,8 +9,9 @@ function cambiarSolapa(nombre, boton) {
 
 async function iniciarApp() {
     try {
-        const dataTeams = await pedirESPN('https://espn.com');
-        listaEquipos = dataTeams.sports[0].leagues[0].teams.map(t => t.team).sort((a, b) => a.displayName.localeCompare(b.displayName));
+        const res = await fetch('https://espn.com');
+        const data = await res.json();
+        listaEquipos = data.sports[0].leagues[0].teams.map(t => t.team).sort((a, b) => a.displayName.localeCompare(b.displayName));
 
         const selector = document.getElementById('teamSelector');
         selector.innerHTML = '';
@@ -29,17 +23,17 @@ async function iniciarApp() {
         cargarPartidos();
         cargarPosiciones();
     } catch (e) {
-        document.getElementById('nombreEquipo').textContent = "Reintentando conexión...";
-        console.error(e);
+        document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
 }
 
 async function cargarEquipo() {
     const teamId = document.getElementById('teamSelector').value;
-    document.getElementById('nombreEquipo').textContent = "Cargando plantel y stats...";
+    document.getElementById('nombreEquipo').textContent = "Cargando plantel...";
     
     try {
-        const dataEq = await pedirESPN(`https://espn.com{teamId}`);
+        const resEq = await fetch(`https://espn.com{teamId}`);
+        const dataEq = await resEq.json();
         const eq = dataEq.team;
 
         document.getElementById('nombreEquipo').textContent = eq.displayName;
@@ -54,11 +48,8 @@ async function cargarEquipo() {
             document.getElementById('proximoPartido').textContent = "Sin partidos próximos";
         }
 
-        const dataRoster = await pedirESPN(`https://espn.com{teamId}/roster`);
-        let dataStats = { results: [] };
-        try {
-            dataStats = await pedirESPN(`https://espn.com{teamId}/athletes/statistics`);
-        } catch (errStats) {}
+        const resRoster = await fetch(`https://espn.com{teamId}/roster`);
+        const dataRoster = await resRoster.json();
 
         let lesionados = [], enDuda = [], jugadores = [];
 
@@ -70,52 +61,41 @@ async function cargarEquipo() {
                     else enDuda.push({ nombre: p.displayName, detalle: st.status });
                 }
                 
-                const statObj = dataStats.results?.find(r => r.athlete?.id === p.id);
-                const cats = statObj?.statistics?.splits?.categories || [];
-                const off = cats.find(c => c.name === 'offensive')?.stats || [];
-                const gen = cats.find(c => c.name === 'general')?.stats || [];
-
-                const pts = parseFloat(off.find(s => s.name === 'avgPoints')?.value || 0).toFixed(1);
-                const reb = parseFloat(gen.find(s => s.name === 'avgRebounds')?.value || 0).toFixed(1);
-                const ast = parseFloat(off.find(s => s.name === 'avgAssists')?.value || 0).toFixed(1);
-                const fg = parseFloat(off.find(s => s.name === 'fieldGoalPct')?.value || 0).toFixed(1);
-
                 jugadores.push({
                     nombre: p.displayName,
                     pos: p.position?.abbreviation || '-',
-                    pts: parseFloat(pts), reb, ast, fg,
+                    pts: p.statistics?.splits?.categories?.[0]?.stats?.find(s => s.name === 'avgPoints')?.value || '-',
+                    reb: '-', ast: '-', fg: '-',
                     fuera: st && st.status.toLowerCase().includes('out')
                 });
             });
         });
 
-        jugadores.sort((a, b) => b.pts - a.pts);
         const quinteto = jugadores.filter(j => !j.fuera).slice(0, 5);
-
         const qDiv = document.getElementById('quintetoContainer');
         const tBody = document.getElementById('tablaStats');
         qDiv.innerHTML = ''; tBody.innerHTML = '';
 
         quinteto.forEach(j => {
-            qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}"><div class="posicion">${j.pos}</div><div class="jugador-nombre">${j.nombre}</div><div class="stats-mini">${j.pts} PTS | ${j.reb} REB | ${j.ast} AST</div></div>`;
+            qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}"><div class="posicion">${j.pos}</div><div class="jugador-nombre">${j.nombre}</div><div class="stats-mini">Titular Proyectado</div></div>`;
         });
 
         jugadores.forEach(j => {
-            tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.pts}</td><td>${j.reb}</td><td>${j.ast}</td><td>${j.fg}%</td></tr>`;
+            tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.pts}</td><td>${j.reb}</td><td>${j.ast}</td><td>${j.fg}</td></tr>`;
         });
 
         document.getElementById('listaLesionados').innerHTML = lesionados.length ? lesionados.map(l => `<div class="lesion-item"><span>${l.nombre}</span><span class="tag-out">${l.detalle}</span></div>`).join('') : '<div style="color:#64748b; font-size:0.85rem;">Sin bajas confirmadas</div>';
         document.getElementById('listaEnDuda').innerHTML = enDuda.length ? enDuda.map(d => `<div class="lesion-item"><span>${d.nombre}</span><span class="tag-gtd">${d.detalle}</span></div>`).join('') : '<div style="color:#64748b; font-size:0.85rem;">Sin jugadores en duda</div>';
 
     } catch (err) {
-        document.getElementById('nombreEquipo').textContent = "Error al cargar equipo";
+        document.getElementById('nombreEquipo').textContent = "Error equipo: " + err.message;
     }
 }
 
 async function cargarPartidos() {
     const cont = document.getElementById('partidosContainer');
-    cont.innerHTML = 'Cargando partidos reales...';
-    const data = await pedirESPN('https://espn.com');
+    const res = await fetch('https://espn.com');
+    const data = await res.json();
     cont.innerHTML = '';
 
     data.events.forEach(ev => {
@@ -132,10 +112,8 @@ async function cargarPartidos() {
 }
 
 async function cargarPosiciones() {
-    const data = await pedirESPN('https://espn.com');
-    const este = data.children[0].standings.entries;
-    const oeste = data.children[1].standings.entries;
-
+    const res = await fetch('https://espn.com');
+    const data = await res.json();
     const llenarTabla = (lista, idTabla) => {
         const tbody = document.getElementById(idTabla);
         tbody.innerHTML = '';
@@ -147,13 +125,8 @@ async function cargarPosiciones() {
             tbody.innerHTML += `<tr><td>${pos}</td><td><strong>${item.team.displayName}</strong></td><td>${g}</td><td>${p}</td><td>${zona}</td></tr>`;
         });
     };
-
-    llenarTabla(este, 'tablaEste');
-    llenarTabla(oeste, 'tablaOeste');
-    document.getElementById('copaContainer').innerHTML = `<div class="copa-card"><div class="copa-titulo">Emirates NBA Cup 2026</div><p style="color:#cbd5e1; font-size:0.9rem;">Los partidos de Copa se reflejan en tiempo real en la solapa Partidos.</p></div>`;
+    llenarTabla(data.children[0].standings.entries, 'tablaEste');
+    llenarTabla(data.children[1].standings.entries, 'tablaOeste');
 }
-
-iniciarApp();
-
 
 iniciarApp();
