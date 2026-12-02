@@ -140,47 +140,76 @@ function cargarPosiciones() {
     llenarTabla(db.standings.children[0].standings.entries, 'tablaEste');
     llenarTabla(db.standings.children[1].standings.entries, 'tablaOeste');
 }
-function cargarCopa() {
-    const cont = document.getElementById('copaContainer');
-    cont.innerHTML = '';
+import urllib.request
+import json
+import base64
 
-    // Buscar partidos marcados como NBA Cup en el scoreboard
-    const eventos = db.scoreboard?.events || [];
-    const partidosCopa = eventos.filter(ev => {
-        const nota = JSON.stringify(ev.competitions?.[0]?.notes || '').toLowerCase();
-        return ev.season?.type === 6 || nota.includes('cup');
-    });
+def dec(s):
+    return base64.b64decode(s).decode("utf-8")
 
-    if (partidosCopa.length > 0) {
-        partidosCopa.forEach(ev => {
-            const comp = ev.competitions[0];
-            const home = comp.competitors.find(c => c.homeAway === 'home');
-            const away = comp.competitors.find(c => c.homeAway === 'away');
-            const hora = new Date(ev.date).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-            const notaTexto = comp.notes?.[0]?.headline || 'Emirates NBA Cup 2026';
+u_teams     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
+u_score     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
+u_stand     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
+u_cup_grp   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M/dHlwZT0z")
+u_cup_games = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ/c2Vhc29udHlwZT02JmxpbWl0PTUw")
+u_inj       = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
+u_base      = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
 
-            cont.innerHTML += `
-                <div class="copa-card">
-                    <div class="copa-titulo">🏆 ${notaTexto}</div>
-                    <div style="font-size:1.1rem; margin: 8px 0;">
-                        <strong>${away.team.displayName}</strong> (${away.score}) @ <strong>${home.team.displayName}</strong> (${home.score})
-                    </div>
-                    <div style="color:#38bdf8; font-size:0.85rem;">${ev.status.type.state === 'pre' ? hora + ' hs' : ev.status.type.detail}</div>
-                </div>
-            `;
-        });
-    } else {
-        cont.innerHTML = `
-            <div class="copa-card" style="grid-column: 1 / -1;">
-                <div class="copa-titulo">📅 Estado de la Emirates NBA Cup 2026</div>
-                <p style="color:#cbd5e1; font-size:0.95rem; line-height:1.5;">
-                    No hay partidos de eliminación directa de la NBA Cup programados en la jornada de hoy. 
-                    Cuando se disputen los <strong>Cuartos de Final, Semifinales o la Final en Las Vegas</strong>, los cruces y marcadores aparecerán automáticamente aquí.
-                </p>
-            </div>
-        `;
-    }
+headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+
+def bajar(url):
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+teams = bajar(u_teams)
+scoreboard = bajar(u_score)
+standings = bajar(u_stand)
+
+try:
+    cup_groups = bajar(u_cup_grp)
+except Exception:
+    cup_groups = {"children": []}
+
+try:
+    cup_games = bajar(u_cup_games)
+except Exception:
+    cup_games = {"events": []}
+
+try:
+    injuries = bajar(u_inj)
+except Exception:
+    injuries = {"injuries": []}
+
+rosters = {}
+stats = {}
+for t in teams["sports"][0]["leagues"][0]["teams"]:
+    tid = t["team"]["id"]
+    try:
+        rosters[tid] = bajar(u_base + str(tid) + "/roster")
+    except Exception:
+        rosters[tid] = {"athletes": []}
+    try:
+        stats[tid] = bajar(u_base + str(tid) + "/athletes/statistics")
+    except Exception:
+        stats[tid] = {"results": []}
+
+todo = {
+    "teams": teams,
+    "scoreboard": scoreboard,
+    "standings": standings,
+    "cup_groups": cup_groups,
+    "cup_games": cup_games,
+    "injuries": injuries,
+    "rosters": rosters,
+    "stats": stats
 }
+
+with open("nba_data.json", "w", encoding="utf-8") as f:
+    json.dump(todo, f, ensure_ascii=False)
+
+print("EXITO TOTAL! Equipos:", len(rosters))
+
 
 
 iniciarApp();
