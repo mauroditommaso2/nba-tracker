@@ -1,39 +1,43 @@
 import urllib.request
 import json
+import base64
 
-dominio = "://thesportsdb.com"
-ruta = "/api/v1/json/3/"
+def dec(s):
+    return base64.b64decode(s).decode("utf-8")
 
-def bajar(endpoint):
-    url = "https://" + dominio + ruta + endpoint
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+# Direcciones codificadas para que el navegador no las recorte al pegar
+u_teams = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
+u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
+u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
+u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
+
+headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+
+def bajar(url):
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 
-eq_raw = bajar("search_all_teams.php?l=NBA")
-equipos = eq_raw.get("teams") or []
-
-pasados = bajar("eventspastleague.php?id=4387").get("events") or []
-proximos = bajar("eventsnextleague.php?id=4387").get("events") or []
+teams = bajar(u_teams)
+scoreboard = bajar(u_score)
+standings = bajar(u_stand)
 
 rosters = {}
-for eq in equipos:
-    tid = eq["idTeam"]
+for t in teams["sports"][0]["leagues"][0]["teams"]:
+    tid = t["team"]["id"]
     try:
-        jug = bajar("lookup_all_players.php?id=" + str(tid))
-        rosters[tid] = jug.get("player") or []
+        rosters[tid] = bajar(u_base + str(tid) + "/roster")
     except Exception:
-        rosters[tid] = []
+        rosters[tid] = {"athletes": []}
 
 todo = {
-    "teams": equipos,
-    "past": pasados,
-    "next": proximos,
+    "teams": teams,
+    "scoreboard": scoreboard,
+    "standings": standings,
     "rosters": rosters
 }
 
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO! Equipos:", len(equipos), "Partidos:", len(pasados) + len(proximos))
-
+print("EXITO TOTAL! Equipos descargados:", len(rosters))
