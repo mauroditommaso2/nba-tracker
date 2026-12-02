@@ -122,7 +122,6 @@ function cargarPosiciones() {
     const llenarTabla = (lista, idTabla) => {
         const tbody = document.getElementById(idTabla);
         tbody.innerHTML = '';
-        // Ordenar de mayor a menor porcentaje de victorias
         const ordenada = [...lista].sort((a, b) => {
             const pctA = a.stats.find(s => s.name === 'winPercent')?.value || 0;
             const pctB = b.stats.find(s => s.name === 'winPercent')?.value || 0;
@@ -134,14 +133,24 @@ function cargarPosiciones() {
             const p = item.stats.find(s => s.name === 'losses')?.value || 0;
             const pos = idx + 1;
             const zona = pos <= 6 ? '<span class="badge-playoff">Playoffs</span>' : (pos <= 10 ? '<span class="badge-playin">Play-In</span>' : '-');
-            tbody.innerHTML += `<tr><td>${pos}</td><td><strong>${item.team.displayName}</strong></td><td>${g}</td><td>${p}</td><td>${zona}</td></tr>`;
+            const eqInfo = listaEquipos.find(e => e.id === item.team.id);
+            const logo = item.team.logos?.[0]?.href || eqInfo?.logos?.[0]?.href || '';
+
+            tbody.innerHTML += `<tr>
+                <td>${pos}</td>
+                <td style="display:flex; align-items:center; gap:8px;">
+                    <img src="${logo}" width="22" height="22">
+                    <strong>${item.team.displayName}</strong>
+                </td>
+                <td>${g}</td>
+                <td>${p}</td>
+                <td>${zona}</td>
+            </tr>`;
         });
     };
     llenarTabla(db.standings.children[0].standings.entries, 'tablaEste');
     llenarTabla(db.standings.children[1].standings.entries, 'tablaOeste');
 }
-
-
 
 
 iniciarApp();
