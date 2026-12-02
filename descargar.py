@@ -6,15 +6,16 @@ def bajar(url):
     r.raise_for_status()
     return r.json()
 
-teams = bajar("https://espn.com")
-scoreboard = bajar("https://espn.com")
+base = "https://espn.com"
+teams = bajar(base + "/teams?limit=30")
+scoreboard = bajar(base + "/scoreboard")
 standings = bajar("https://espn.com")
 
 rosters = {}
 for t in teams["sports"][0]["leagues"][0]["teams"]:
     tid = t["team"]["id"]
     try:
-        rosters[tid] = bajar(f"https://espn.com{tid}/roster")
+        rosters[tid] = bajar(f"{base}/teams/{tid}/roster")
     except Exception:
         rosters[tid] = {"athletes": []}
 
