@@ -1,5 +1,19 @@
 let listaEquipos = [];
 
+async function pedirESPN(url) {
+    const proxys = [
+        `https://corsproxy.io{encodeURIComponent(url)}`,
+        `https://codetabs.com{encodeURIComponent(url)}`
+    ];
+    for (let p of proxys) {
+        try {
+            const res = await fetch(p);
+            if (res.ok) return await res.json();
+        } catch (e) {}
+    }
+    throw new Error("No se pudo conectar con los servidores de datos");
+}
+
 function cambiarSolapa(nombre, boton) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -9,8 +23,7 @@ function cambiarSolapa(nombre, boton) {
 
 async function iniciarApp() {
     try {
-        const res = await fetch('https://espn.com');
-        const data = await res.json();
+        const data = await pedirESPN('https://espn.com');
         listaEquipos = data.sports[0].leagues[0].teams.map(t => t.team).sort((a, b) => a.displayName.localeCompare(b.displayName));
 
         const selector = document.getElementById('teamSelector');
@@ -23,7 +36,7 @@ async function iniciarApp() {
         cargarPartidos();
         cargarPosiciones();
     } catch (e) {
-        document.getElementById('nombreEquipo').textContent = "Error inicio: " + e.message;
+        document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
 }
 
@@ -32,8 +45,7 @@ async function cargarEquipo() {
     document.getElementById('nombreEquipo').textContent = "Cargando plantel...";
     
     try {
-        const resEq = await fetch(`https://espn.com{teamId}`);
-        const dataEq = await resEq.json();
+        const dataEq = await pedirESPN(`https://espn.com{teamId}`);
         const eq = dataEq.team;
 
         document.getElementById('nombreEquipo').textContent = eq.displayName;
@@ -48,12 +60,8 @@ async function cargarEquipo() {
             document.getElementById('proximoPartido').textContent = "Sin partidos próximos";
         }
 
-        const resRoster = await fetch(`https://espn.com{teamId}/roster`);
-        const dataRoster = await resRoster.json();
-
+        const dataRoster = await pedirESPN(`https://espn.com{teamId}/roster`);
         let lesionados = [], enDuda = [], jugadores = [];
-
-        // En NBA, athletes es una lista directa de jugadores
         const listaJugadores = Array.isArray(dataRoster.athletes) ? dataRoster.athletes : [];
 
         listaJugadores.forEach(p => {
@@ -62,7 +70,6 @@ async function cargarEquipo() {
                 if (st.status.toLowerCase().includes('out')) lesionados.push({ nombre: p.displayName, detalle: st.status });
                 else enDuda.push({ nombre: p.displayName, detalle: st.status });
             }
-            
             jugadores.push({
                 nombre: p.displayName,
                 pos: p.position?.abbreviation || '-',
@@ -97,8 +104,7 @@ async function cargarEquipo() {
 async function cargarPartidos() {
     const cont = document.getElementById('partidosContainer');
     try {
-        const res = await fetch('https://espn.com');
-        const data = await res.json();
+        const data = await pedirESPN('https://espn.com');
         cont.innerHTML = '';
 
         data.events.forEach(ev => {
@@ -119,8 +125,7 @@ async function cargarPartidos() {
 
 async function cargarPosiciones() {
     try {
-        const res = await fetch('https://espn.com');
-        const data = await res.json();
+        const data = await pedirESPN('https://espn.com');
         const llenarTabla = (lista, idTabla) => {
             const tbody = document.getElementById(idTabla);
             tbody.innerHTML = '';
@@ -140,4 +145,3 @@ async function cargarPosiciones() {
 }
 
 iniciarApp();
-
