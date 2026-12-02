@@ -8,8 +8,7 @@ def dec(s):
 u_teams     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
 u_score     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
 u_stand     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
-u_cup_grp   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M/dHlwZT0z")
-u_cup_games = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ/c2Vhc29udHlwZT02JmxpbWl0PTUw")
+u_cup_games = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ/c2Vhc29udHlwZT02JmxpbWl0PTEwMA==")
 u_inj       = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
 u_base      = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
 
@@ -23,11 +22,6 @@ def bajar(url):
 teams = bajar(u_teams)
 scoreboard = bajar(u_score)
 standings = bajar(u_stand)
-
-try:
-    cup_groups = bajar(u_cup_grp)
-except Exception:
-    cup_groups = {"children": []}
 
 try:
     cup_games = bajar(u_cup_games)
@@ -56,7 +50,6 @@ todo = {
     "teams": teams,
     "scoreboard": scoreboard,
     "standings": standings,
-    "cup_groups": cup_groups,
     "cup_games": cup_games,
     "injuries": injuries,
     "rosters": rosters,
@@ -66,5 +59,5 @@ todo = {
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO TOTAL! Equipos:", len(rosters))
+print("EXITO! Partidos Copa:", len(cup_games.get("events", [])))
 
