@@ -8,6 +8,7 @@ def dec(s):
 u_teams = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
 u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
 u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
+u_cup   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M/c2Vhc29udHlwZT02")
 u_inj   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
 u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
 
@@ -21,6 +22,11 @@ def bajar(url):
 teams = bajar(u_teams)
 scoreboard = bajar(u_score)
 standings = bajar(u_stand)
+try:
+    cup = bajar(u_cup)
+except Exception:
+    cup = {"children": []}
+
 try:
     injuries = bajar(u_inj)
 except Exception:
@@ -43,6 +49,7 @@ todo = {
     "teams": teams,
     "scoreboard": scoreboard,
     "standings": standings,
+    "cup": cup,
     "injuries": injuries,
     "rosters": rosters,
     "stats": stats
@@ -52,4 +59,5 @@ with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
 print("EXITO TOTAL! Equipos:", len(rosters))
+
 
