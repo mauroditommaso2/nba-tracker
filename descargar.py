@@ -1,45 +1,26 @@
 import urllib.request
 import json
 import base64
-from datetime import datetime
 
 def dec(s):
     return base64.b64decode(s).decode("utf-8")
 
-hoy = datetime.now()
-anio = hoy.year if hoy.month >= 9 else hoy.year - 1
-
-u_teams    = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
-u_score    = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
-u_stand    = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
-u_cup_base = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ/c2Vhc29udHlwZT0y")
-u_inj      = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
-u_base     = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
+u_teams = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
+u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
+u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
+u_inj   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
+u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
 
 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 
 def bajar(url):
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=25) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8"))
 
 teams = bajar(u_teams)
 scoreboard = bajar(u_score)
 standings = bajar(u_stand)
-
-# Descargar en 2 tramos cortos (Noviembre y Diciembre) para que ESPN no bloquee por rango largo
-eventos_copa = []
-for tramo in [f"&dates={anio}1025-{anio}1130&limit=300", f"&dates={anio}1201-{anio}1220&limit=200"]:
-    try:
-        data_tramo = bajar(u_cup_base + tramo)
-        for ev in data_tramo.get("events", []):
-            texto_ev = json.dumps(ev).lower()
-            if "cup" in texto_ev or "group a" in texto_ev or "group b" in texto_ev or "group c" in texto_ev:
-                eventos_copa.append(ev)
-    except Exception:
-        pass
-
-cup_games = {"events": eventos_copa}
 
 try:
     injuries = bajar(u_inj)
@@ -48,6 +29,8 @@ except Exception:
 
 rosters = {}
 stats = {}
+cup_dict = {}
+
 for t in teams["sports"][0]["leagues"][0]["teams"]:
     tid = t["team"]["id"]
     try:
@@ -58,12 +41,19 @@ for t in teams["sports"][0]["leagues"][0]["teams"]:
         stats[tid] = bajar(u_base + str(tid) + "/athletes/statistics")
     except Exception:
         stats[tid] = {"results": []}
+    try:
+        sch = bajar(u_base + str(tid) + "/schedule")
+        for ev in sch.get("events", []):
+            if "cup" in json.dumps(ev).lower():
+                cup_dict[ev["id"]] = ev
+    except Exception:
+        pass
 
 todo = {
     "teams": teams,
     "scoreboard": scoreboard,
     "standings": standings,
-    "cup_games": cup_games,
+    "cup_games": {"events": list(cup_dict.values())},
     "injuries": injuries,
     "rosters": rosters,
     "stats": stats
@@ -72,6 +62,4 @@ todo = {
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO! Partidos Copa encontrados:", len(eventos_copa))
-
-
+print("EXITO! Partidos Copa en schedule:", len(cup_dict))
