@@ -1,12 +1,17 @@
 import urllib.request
 import json
 import base64
+from datetime import datetime, timedelta
 
 def dec(s):
     return base64.b64decode(s).decode("utf-8")
 
+hoy = datetime.now()
+f_ini = (hoy - timedelta(days=3)).strftime("%Y%m%d")
+f_fin = (hoy + timedelta(days=4)).strftime("%Y%m%d")
+
 u_teams = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zP2xpbWl0PTMw")
-u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=")
+u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ=") + f"?dates={f_ini}-{f_fin}&limit=100"
 u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
 u_inj   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
 u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
@@ -62,4 +67,5 @@ todo = {
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO! Partidos Copa en schedule:", len(cup_dict))
+print("EXITO! Partidos semana:", len(scoreboard.get("events", [])))
+
