@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 2026-27 | Tracker</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b0e14; color: #fff; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        header { text-align: center; margin-bottom: 20px; }
+        h1 { margin-bottom: 5px; }
+        .subtitulo { color: #94a3b8; font-size: 0.95rem; }
+        .tabs-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 25px; background: #1e293b; padding: 6px; border-radius: 10px; border: 1px solid #334155; }
+        .tab-btn { background: transparent; border: none; color: #94a3b8; padding: 10px 18px; font-size: 0.95rem; font-weight: bold; border-radius: 7px; cursor: pointer; }
+        .tab-btn.active { background: #2563eb; color: #fff; }
+        .tab-content { display: none; width: 100%; max-width: 950px; }
+        .tab-content.active { display: block; }
+        .selector-container { margin: 0 auto 25px auto; max-width: 500px; }
+        select { width: 100%; padding: 12px; font-size: 1.1rem; border-radius: 8px; border: 2px solid #334155; background: #1e293b; color: #fff; }
+        .dashboard { background: #1e293b; border-radius: 12px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .equipo-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #334155; padding-bottom: 15px; margin-bottom: 20px; }
+        .equipo-nombre { font-size: 1.8rem; font-weight: bold; }
+        .proximo-partido { background: #0f172a; padding: 8px 14px; border-radius: 6px; font-size: 0.9rem; color: #38bdf8; border: 1px solid #0284c7; }
+        .quinteto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .jugador-card { background: #0f172a; border-radius: 8px; padding: 15px; text-align: center; border-top: 4px solid #3b82f6; }
+        .posicion { font-size: 0.8rem; font-weight: bold; color: #94a3b8; text-transform: uppercase; }
+        .jugador-nombre { font-size: 1.1rem; font-weight: bold; margin: 8px 0; }
+        .stats-mini { font-size: 0.85rem; color: #cbd5e1; }
+        /* Reporte de Lesiones */
+        .lesiones-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .lesion-box { background: #0f172a; border-radius: 8px; padding: 15px; border: 1px solid #334155; }
+        .lesion-box h4 { margin: 0 0 10px 0; font-size: 0.95rem; }
+        .lesion-item { display: flex; justify-content: space-between; font-size: 0.9rem; padding: 6px 0; border-bottom: 1px solid #1e293b; }
+        .tag-out { background: #7f1d1d; color: #fecaca; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .tag-gtd { background: #78350f; color: #fde68a; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        /* Tablas y Partidos */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+        th { background: #0f172a; color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+        .dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+        .badge-playoff { background: #166534; color: #bbf7d0; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; }
+        .badge-playin { background: #854d0e; color: #fef08a; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; }
+        .copa-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .copa-titulo { color: #fbbf24; font-weight: bold; margin-bottom: 10px; border-bottom: 1px solid #334155; padding-bottom: 5px; }
+        .partido-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .estado-vivo { color: #4ade80; font-weight: bold; font-size: 0.85rem; }
+        .estado-fin { color: #94a3b8; font-size: 0.85rem; }
+        .estado-prox { color: #38bdf8; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🏀 NBA Tracker 2026-27</h1>
+        <div class="subtitulo">Quintetos, reportes médicos, partidos y posiciones</div>
+    </header>
+
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="cambiarSolapa('equipos', this)">Equipos y Quintetos</button>
+        <button class="tab-btn" onclick="cambiarSolapa('partidos', this)">Partidos</button>
+        <button class="tab-btn" onclick="cambiarSolapa('posiciones', this)">Posiciones</button>
+        <button class="tab-btn" onclick="cambiarSolapa('copa', this)">NBA Cup</button>
+    </div>
+
+    <div id="tab-equipos" class="tab-content active">
+        <div class="selector-container"><select id="teamSelector" onchange="cargarEquipo()"></select></div>
+        <div class="dashboard">
+            <div class="equipo-header">
+                <div>
+                    <div class="equipo-nombre" id="nombreEquipo">Cargando...</div>
+                    <div id="recordEquipo" style="color: #94a3b8; margin-top: 4px;">Récord 2026-27: --</div>
+                </div>
+                <div class="proximo-partido" id="proximoPartido">Próximo: --</div>
+            </div>
+            <h3>Quinteto Titular Probable</h3>
+            <div class="quinteto-grid" id="quintetoContainer"></div>
+
+            <div class="lesiones-grid">
+                <div class="lesion-box">
+                    <h4 style="color:#f87171;">🚑 Lesionados (Fuera)</h4>
+                    <div id="listaLesionados"></div>
+                </div>
+                <div class="lesion-box">
+                    <h4 style="color:#fbbf24;">⚠️ En Duda (GTD / Questionable)</h4>
+                    <div id="listaEnDuda"></div>
+                </div>
+            </div>
+
+            <h3>Estadísticas de Temporada (2026-27)</h3>
+            <table>
+                <thead><tr><th>Jugador</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>% TC</th></tr></thead>
+                <tbody id="tablaStats"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-partidos" class="tab-content">
+        <div class="dashboard">
+            <h2 style="margin-top:0;">📅 Centro de Partidos</h2>
+            <div id="partidosContainer"></div>
+        </div>
+    </div>
+
+    <div id="tab-posiciones" class="tab-content">
+        <div class="dos-columnas">
+            <div class="dashboard"><h2 style="margin-top:0; color:#38bdf8;">Conferencia Este</h2><table><thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>Zona</th></tr></thead><tbody id="tablaEste"></tbody></table></div>
+            <div class="dashboard"><h2 style="margin-top:0; color:#f87171;">Conferencia Oeste</h2><table><thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>Zona</th></tr></thead><tbody id="tablaOeste"></tbody></table></div>
+        </div>
+    </div>
+
+    <div id="tab-copa" class="tab-content">
+        <div class="dashboard">
+            <h2 style="margin-top:0; color:#fbbf24;">🏆 Emirates NBA Cup 2026</h2>
+            <div class="dos-columnas" id="copaContainer"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
