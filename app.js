@@ -24,7 +24,7 @@ async function iniciarApp() {
         cargarEquipo();
         cargarPartidos();
         cargarPosiciones();
-        cargarCopa();
+        if (typeof cargarCopa === 'function') cargarCopa();
     } catch (e) {
         document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
