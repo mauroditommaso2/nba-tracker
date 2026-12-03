@@ -64,6 +64,7 @@
         <button class="tab-btn" onclick="cambiarSolapa('posiciones', this)">🏅 Posiciones</button>
         <button class="tab-btn" onclick="cambiarSolapa('copa', this)">🏆 NBA Cup</button>
         <button class="tab-btn" onclick="cambiarSolapa('lideres', this)">⭐ Líderes</button>
+        <button class="tab-btn" onclick="cambiarSolapa('comparador', this)">🆚 Cara a Cara</button>
     </div>
 
 
@@ -127,6 +128,19 @@
         </div>
     </div>
 
+    <div id="tab-comparador" class="tab-content">
+        <div class="dashboard">
+            <h2 style="margin-top:0; color:#38bdf8;">🆚 Comparador Cara a Cara</h2>
+            <div id="atajosPartidosHoy" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px;"></div>
+            <div class="dos-columnas" style="margin-bottom:20px;">
+                <select id="compTeamA" onchange="renderComparador()" style="width:100%; max-width:100%;"></select>
+                <select id="compTeamB" onchange="renderComparador()" style="width:100%; max-width:100%;"></select>
+            </div>
+            <div id="comparadorResultado"></div>
+        </div>
+    </div>
+
+
 
         <!-- Ventana Emergente (Modal) para Box Score -->
     <div id="modalBoxScore" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:999; overflow-y:auto; padding:20px; box-sizing:border-box;">
@@ -141,7 +155,9 @@
     <script src="partidos.js"></script>
     <script src="equipos.js"></script>
     <script src="lideres.js"></script>
+    <script src="comparador.js"></script>
 </body>
+
 
     
 </html>
