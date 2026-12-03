@@ -1,0 +1,134 @@
+function iniciarComparador() {
+    const selA = document.getElementById('compTeamA');
+    const selB = document.getElementById('compTeamB');
+    const atajosDiv = document.getElementById('atajosPartidosHoy');
+    if (!selA || !selB || !listaEquipos.length) return;
+
+    const prevA = selA.value, prevB = selB.value;
+    selA.innerHTML = ''; selB.innerHTML = '';
+
+    listaEquipos.forEach((eq, i) => {
+        selA.innerHTML += `<option value="${eq.id}">${eq.displayName}</option>`;
+        selB.innerHTML += `<option value="${eq.id}">${eq.displayName}</option>`;
+    });
+
+    if (prevA && prevB) {
+        selA.value = prevA; selB.value = prevB;
+    } else if (listaEquipos.length > 1) {
+        selA.selectedIndex = 0;
+        selB.selectedIndex = 1;
+    }
+
+    // Generar botones rápidos con los partidos de hoy/próximos
+    const eventos = db.scoreboard?.events || [];
+    atajosDiv.innerHTML = eventos.length ? '<span style="color:#94a3b8; font-size:0.82rem; align-self:center;">⚡ Duelos de hoy:</span>' : '';
+    eventos.forEach(ev => {
+        const comp = ev.competitions?.[0];
+        const away = comp?.competitors?.find(c => c.homeAway === 'away');
+        const home = comp?.competitors?.find(c => c.homeAway === 'home');
+        if (away && home) {
+            atajosDiv.innerHTML += `<button onclick="seleccionarDuelo('${away.team.id}', '${home.team.id}')" style="background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:6px; padding:5px 10px; font-size:0.8rem; cursor:pointer;">${away.team.abbreviation} @ ${home.team.abbreviation}</button>`;
+        }
+    });
+
+    renderComparador();
+}
+
+function seleccionarDuelo(idA, idB) {
+    document.getElementById('compTeamA').value = idA;
+    document.getElementById('compTeamB').value = idB;
+    renderComparador();
+}
+
+function obtenerDatosEquipoComp(teamId) {
+    const eq = listaEquipos.find(e => e.id === teamId);
+    let record = '0-0', posConf = '-';
+    (db.standings?.children || []).forEach((conf, cIdx) => {
+        const ord = [...(conf.standings?.entries || [])].sort((a, b) => (b.stats.find(s => s.name === 'winPercent')?.value || 0) - (a.stats.find(s => s.name === 'winPercent')?.value || 0));
+        const idx = ord.findIndex(e => e.team.id === teamId);
+        if (idx !== -1) {
+            const st = ord[idx];
+            const g = st.stats.find(s => s.name === 'wins')?.value || 0;
+            const p = st.stats.find(s => s.name === 'losses')?.value || 0;
+            record = `${g}-${p}`;
+            posConf = `#${idx + 1} ${cIdx === 0 ? 'Este' : 'Oeste'}`;
+        }
+    });
+
+    let bajas = [], duda = [], fueraSet = new Set();
+    const gLes = (db.injuries?.injuries || []).find(g => g.id === teamId || g.displayName === eq?.displayName);
+    (gLes?.injuries || []).forEach(inj => {
+        const nom = inj.athlete?.displayName || 'Jugador';
+        const st = inj.status || 'Out';
+        if (st.toLowerCase().includes('out')) { bajas.push(`${nom} (${st})`); fueraSet.add(nom); }
+        else duda.push(`${nom} (${st})`);
+    });
+
+    const catDefs = db.player_stats?.categories || [];
+    const allStats = db.player_stats?.athletes || [];
+    const getVal = (cats, catName, statName) => {
+        const cIdx = catDefs.findIndex(c => c.name === catName);
+        if (cIdx === -1) return 0;
+        const sIdx = (catDefs[cIdx].names || []).indexOf(statName);
+        if (sIdx === -1) return 0;
+        return parseFloat(cats.find(c => c.name === catName)?.values?.[sIdx] || 0);
+    };
+
+    const jugadores = (db.rosters?.[teamId]?.athletes || []).map(p => {
+        const cats = allStats.find(a => a.athlete?.id === p.id)?.categories || [];
+        const pts = getVal(cats, 'offensive', 'avgPoints');
+        const reb = getVal(cats, 'general', 'avgRebounds');
+        const ast = getVal(cats, 'offensive', 'avgAssists');
+        const tpm = getVal(cats, 'offensive', 'avgThreePointFieldGoalsMade');
+        const min = getVal(cats, 'general', 'avgMinutes');
+        return { nombre: p.displayName, pos: p.position?.abbreviation || '-', pts, reb, ast, tpm, score: min > 0 ? min : pts, fuera: fueraSet.has(p.displayName) };
+    });
+
+    const quinteto = jugadores.filter(j => !j.fuera).sort((a, b) => b.score - a.score).slice(0, 5);
+    const suma = quinteto.reduce((acc, j) => ({ pts: acc.pts + j.pts, reb: acc.reb + j.reb, ast: acc.ast + j.ast, tpm: acc.tpm + j.tpm }), { pts: 0, reb: 0, ast: 0, tpm: 0 });
+
+    return { eq, record, posConf, quinteto, suma, bajas, duda };
+}
+
+function renderComparador() {
+    const idA = document.getElementById('compTeamA').value;
+    const idB = document.getElementById('compTeamB').value;
+    const cont = document.getElementById('comparadorResultado');
+    if (!idA || !idB) return;
+
+    const a = obtenerDatosEquipoComp(idA);
+    const b = obtenerDatosEquipoComp(idB);
+
+    const cardColumna = (d) => `
+        <div class="copa-card" style="margin-bottom:0; border-top: 4px solid #${d.eq?.color || '38bdf8'};">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <img src="${d.eq?.logos?.[0]?.href || ''}" width="40">
+                <div>
+                    <div style="font-size:1.25rem; font-weight:bold; color:#fff;">${d.eq?.displayName}</div>
+                    <div style="color:#94a3b8; font-size:0.85rem;">Récord: <strong>${d.record}</strong> (${d.posConf})</div>
+                </div>
+            </div>
+            <div style="background:#1e293b; padding:10px; border-radius:6px; margin-bottom:15px; font-size:0.85rem; display:flex; justify-content:space-around; text-align:center;">
+                <div><div style="color:#94a3b8;">PTS Quinteto</div><strong style="color:#38bdf8; font-size:1.05rem;">${d.suma.pts.toFixed(1)}</strong></div>
+                <div><div style="color:#94a3b8;">REB</div><strong style="color:#fff; font-size:1.05rem;">${d.suma.reb.toFixed(1)}</strong></div>
+                <div><div style="color:#94a3b8;">AST</div><strong style="color:#fff; font-size:1.05rem;">${d.suma.ast.toFixed(1)}</strong></div>
+                <div><div style="color:#94a3b8;">3PM</div><strong style="color:#fbbf24; font-size:1.05rem;">${d.suma.tpm.toFixed(1)}</strong></div>
+            </div>
+            <div style="font-weight:bold; color:#cbd5e1; margin-bottom:8px; font-size:0.9rem;">🏀 Quinteto Titular Probable</div>
+            <table>
+                <thead><tr><th>Jugador</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead>
+                <tbody>
+                    ${d.quinteto.map(j => `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.pts.toFixed(1)}</td><td>${j.reb.toFixed(1)}</td><td>${j.ast.toFixed(1)}</td><td style="color:#38bdf8;">${j.tpm.toFixed(1)}</td></tr>`).join('')}
+                </tbody>
+            </table>
+            <div style="margin-top:15px; font-size:0.85rem;">
+                <div style="color:#f87171; font-weight:bold; margin-bottom:4px;">🚑 Bajas (Out):</div>
+                <div style="color:#cbd5e1; margin-bottom:8px;">${d.bajas.length ? d.bajas.join(' • ') : 'Sin bajas confirmadas'}</div>
+                <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">⚠️ En Duda (GTD):</div>
+                <div style="color:#cbd5e1;">${d.duda.length ? d.duda.join(' • ') : 'Sin jugadores en duda'}</div>
+            </div>
+        </div>
+    `;
+
+    cont.innerHTML = `<div class="dos-columnas">${cardColumna(a)}${cardColumna(b)}</div>`;
+}
