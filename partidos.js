@@ -13,19 +13,10 @@ function abrirBoxScore(eventId) {
         return;
     }
 
-    const equiposBox = box.players;
-
-
-    const equiposBox = data.boxscore.players || [];
-    if (!equiposBox.length) {
-        cont.innerHTML = '<p style="color:#94a3b8; text-align:center;">La planilla oficial de este partido aún no está disponible (se habilita ~30 min antes del inicio).</p>';
-        return;
-    }
-
     let html = `<h2 style="margin-top:0; color:#fbbf24;">📋 Planilla del Partido (Box Score)</h2>
                 <p style="color:#94a3b8; font-size:0.85rem; margin-top:-10px;">⭐ = Titular confirmado en planilla</p>`;
 
-    equiposBox.forEach(eqBox => {
+    box.players.forEach(eqBox => {
         const eq = eqBox.team;
         const statGroup = eqBox.statistics?.[0];
         if (!statGroup) return;
