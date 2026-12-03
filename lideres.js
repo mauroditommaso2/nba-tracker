@@ -8,6 +8,31 @@ function cargarLideres() {
         return;
     }
 
+    // 1. Mapear escudo y sigla de cada jugador desde db.rosters
+    const mapaEquipoJugador = {};
+    listaEquipos.forEach(eq => {
+        const logo = eq.logos?.[0]?.href || '';
+        const abbr = eq.abbreviation || '';
+        (db.rosters?.[eq.id]?.athletes || []).forEach(p => {
+            mapaEquipoJugador[p.id] = { logo, abbr };
+        });
+    });
+
+    // 2. Mapear parte médico en vivo desde db.injuries
+    const mapaLesiones = {};
+    (db.injuries?.injuries || []).forEach(grupo => {
+        (grupo.injuries || []).forEach(inj => {
+            const nom = inj.athlete?.displayName;
+            const st = inj.status || '';
+            if (nom && st) {
+                const esOut = st.toLowerCase().includes('out');
+                mapaLesiones[nom] = esOut
+                    ? `<span class="tag-out" style="font-size:0.68rem; padding:1px 5px;">OUT</span>`
+                    : `<span class="tag-gtd" style="font-size:0.68rem; padding:1px 5px;">GTD</span>`;
+            }
+        });
+    });
+
     const getIdx = (catName, statName) => {
         const cIdx = catDefs.findIndex(c => c.name === catName);
         if (cIdx === -1) return { cIdx: -1, sIdx: -1 };
@@ -28,15 +53,16 @@ function cargarLideres() {
         return parseFloat(pCat?.values?.[idxObj.sIdx] || 0);
     };
 
-    // Procesar jugadores con al menos 5 partidos jugados para evitar promedios irreales de 1 solo juego
     const lista = allStats.map(item => {
         const cats = item.categories || [];
-        const eqId = item.athlete?.team?.id;
-        const eqObj = listaEquipos.find(e => e.id === eqId);
+        const pid = item.athlete?.id;
+        const nombre = item.athlete?.displayName || 'Jugador';
+        const eqInfo = mapaEquipoJugador[pid] || {};
         return {
-            nombre: item.athlete?.displayName || 'Jugador',
-            logo: eqObj?.logos?.[0]?.href || item.athlete?.team?.logo || '',
-            abbr: eqObj?.abbreviation || item.athlete?.team?.abbreviation || '',
+            nombre,
+            badgeLesion: mapaLesiones[nombre] || '',
+            logo: eqInfo.logo || item.athlete?.team?.logo || '',
+            abbr: eqInfo.abbr || item.athlete?.team?.abbreviation || '',
             gp: getVal(cats, idxGp),
             pts: getVal(cats, idxPts),
             reb: getVal(cats, idxReb),
@@ -50,10 +76,11 @@ function cargarLideres() {
         const filas = top25.map((j, i) => `
             <tr>
                 <td style="width:28px; color:${i === 0 ? '#fbbf24' : '#94a3b8'}; font-weight:bold;">${i + 1}</td>
-                <td style="display:flex; align-items:center; gap:8px;">
-                    <img src="${j.logo}" width="20" height="20">
+                <td style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                    ${j.logo ? `<img src="${j.logo}" width="20" height="20">` : ''}
                     <strong>${j.nombre}</strong>
                     <span style="color:#64748b; font-size:0.75rem;">${j.abbr}</span>
+                    ${j.badgeLesion}
                 </td>
                 <td style="text-align:right; font-weight:bold; color:#38bdf8;">${j[campo].toFixed(1)}${sufijo}</td>
             </tr>
