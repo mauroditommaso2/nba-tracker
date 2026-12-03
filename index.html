@@ -114,7 +114,14 @@
         </div>
     </div>
 
-    
+        <!-- Ventana Emergente (Modal) para Box Score -->
+    <div id="modalBoxScore" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:999; overflow-y:auto; padding:20px; box-sizing:border-box;">
+        <div style="max-width:850px; margin:20px auto; background:#1e293b; border-radius:12px; padding:25px; border:1px solid #334155; position:relative;">
+            <button onclick="cerrarBoxScore()" style="position:absolute; top:15px; right:15px; background:#ef4444; color:white; border:none; border-radius:6px; padding:6px 12px; font-weight:bold; cursor:pointer;">✕ Cerrar</button>
+            <div id="boxScoreContenido">Cargando planilla oficial...</div>
+        </div>
+    </div>
+
     <script src="app.js?v=3"></script>
     <script src="copa.js"></script>
     <script src="partidos.js"></script>
