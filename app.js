@@ -36,6 +36,8 @@ async function iniciarApp(esRefresco = false) {
         cargarPartidos();
         cargarPosiciones();
         if (typeof cargarCopa === 'function') cargarCopa();
+        if (typeof cargarLideres === 'function') cargarLideres();
+
     } catch (e) {
         if (!esRefresco) document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
