@@ -2,27 +2,19 @@ function cerrarBoxScore() {
     document.getElementById('modalBoxScore').style.display = 'none';
 }
 
-async function abrirBoxScore(eventId) {
+function abrirBoxScore(eventId) {
     const modal = document.getElementById('modalBoxScore');
     const cont = document.getElementById('boxScoreContenido');
     modal.style.display = 'block';
-    cont.innerHTML = '<h3 style="color:#38bdf8; text-align:center;">⏳ Descargando planilla en vivo...</h3>';
 
-    const urlESPN = `https://espn.com{eventId}`;
-    let data = null;
-
-    // Intentar directo y con respaldo proxy por si el navegador bloquea CORS
-    for (let u of [urlESPN, `https://corsproxy.io{encodeURIComponent(urlESPN)}`]) {
-        try {
-            const res = await fetch(u);
-            if (res.ok) { data = await res.json(); break; }
-        } catch (e) {}
-    }
-
-    if (!data || !data.boxscore) {
-        cont.innerHTML = '<p style="color:#f87171;">No se pudo cargar la planilla de este partido todavía.</p>';
+    const box = db.boxscores?.[eventId];
+    if (!box || !box.players || !box.players.length) {
+        cont.innerHTML = '<p style="color:#94a3b8; text-align:center;">La planilla oficial de este partido aún no está disponible (se habilita ~30 min antes del inicio).</p>';
         return;
     }
+
+    const equiposBox = box.players;
+
 
     const equiposBox = data.boxscore.players || [];
     if (!equiposBox.length) {
