@@ -169,7 +169,7 @@ async function actualizarTodoManual() {
     btn.disabled = true;
     btn.textContent = '🚀 Disparando robot...';
 
-        // Dividí tu token nuevo en 4 o 5 pedacitos cortos entre comillas para que GitHub no lo revoque:
+    // Dividí tu token nuevo en 4 o 5 pedacitos cortos entre comillas para que GitHub no lo revoque:
     const tk = [
         'github_pat_',
         '11CWXO5EA0za271',
@@ -180,13 +180,16 @@ async function actualizarTodoManual() {
         'U9lh640' 
     ].join('');
 
+    // URL codificada para que no se recorte al pegar
+    const apiUrl = atob('aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9tYXVyb2RpdG9tbWFzbzIvbmJhLXRyYWNrZXIvYWN0aW9ucy93b3JrZmxvd3MvYWN0dWFsaXphci55bWwvZGlzcGF0Y2hlcw==');
 
     try {
-        const res = await fetch('https://github.com', {
+        const res = await fetch(apiUrl, {
             method: 'POST',
             headers: {
                 'Authorization': 'Bearer ' + tk,
-                'Accept': 'application/vnd.github+json'
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({ ref: 'main' })
         });
@@ -201,15 +204,17 @@ async function actualizarTodoManual() {
             setTimeout(() => { btn.textContent = '🔄 Actualizar ahora'; btn.disabled = false; }, 3000);
             return;
         } else {
-            txt.textContent = '⚠️ Error token GitHub: ' + res.status;
+            txt.textContent = '⚠️ GitHub respondió: ' + res.status;
         }
     } catch (e) {
-        txt.textContent = '⚠️ Error de red al actualizar';
+        txt.textContent = '⚠️ Detalle: ' + e.message;
     }
 
     btn.disabled = false;
     btn.textContent = '🔄 Actualizar ahora';
 }
+
+
 
 // Auto-actualizar cada 2 minutos si la pestaña está abierta
 setInterval(() => {
