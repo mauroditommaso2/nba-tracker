@@ -11,6 +11,7 @@ u_score = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc
 u_stand = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3YyL3Nwb3J0cy9iYXNrZXRiYWxsL25iYS9zdGFuZGluZ3M=")
 u_inj   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL2luanVyaWVz")
 u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3RlYW1zLw==")
+u_sum   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3N1bW1hcnk/ZXZlbnQ9")
 u_pstat = dec("aHR0cHM6Ly9zaXRlLndlYi5hcGkuZXNwbi5jb20vYXBpcy9jb21tb24vdjMvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3N0YXRpc3RpY3MvYnlhdGhsZXRlP2lzcXVhbGlmaWVkPWZhbHNlJmxpbWl0PTYwMA==")
 
 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -37,10 +38,20 @@ except Exception:
 rosters = {}
 cup_dict = {}
 week_dict = {}
+boxscores = {}
 
 ahora = datetime.now(timezone.utc)
 limite_pasado = ahora - timedelta(days=3)
 limite_futuro = ahora + timedelta(days=4)
+
+# Descargar planillas (Box Scores) de los partidos del dia
+for ev in scoreboard.get("events", []):
+    eid = ev["id"]
+    try:
+        res_sum = bajar(u_sum + str(eid))
+        boxscores[eid] = res_sum.get("boxscore", {})
+    except Exception:
+        pass
 
 for t in teams["sports"][0]["leagues"][0]["teams"]:
     tid = t["team"]["id"]
@@ -68,14 +79,11 @@ todo = {
     "cup_games": {"events": list(cup_dict.values())},
     "injuries": injuries,
     "rosters": rosters,
-    "player_stats": player_stats
+    "player_stats": player_stats,
+    "boxscores": boxscores
 }
 
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO! Jugadores con stats:", len(player_stats.get("athletes", [])))
-
-
-print("EXITO! Partidos semana:", len(week_dict))
-
+print("EXITO! Boxscores descargados:", len(boxscores))
