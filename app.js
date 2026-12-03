@@ -37,6 +37,8 @@ async function iniciarApp(esRefresco = false) {
         cargarPosiciones();
         if (typeof cargarCopa === 'function') cargarCopa();
         if (typeof cargarLideres === 'function') cargarLideres();
+        if (typeof iniciarComparador === 'function') iniciarComparador();
+
 
     } catch (e) {
         if (!esRefresco) document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
