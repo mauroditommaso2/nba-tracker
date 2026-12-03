@@ -63,7 +63,9 @@
         <button class="tab-btn" onclick="cambiarSolapa('partidos', this)">Partidos</button>
         <button class="tab-btn" onclick="cambiarSolapa('posiciones', this)">Posiciones</button>
         <button class="tab-btn" onclick="cambiarSolapa('copa', this)">NBA Cup</button>
+        <button class="tab-btn" onclick="cambiarSolapa('lideres', this)">⭐ Líderes</button>
     </div>
+
 
     <div id="tab-equipos" class="tab-content active">
         <div class="selector-container"><select id="teamSelector" onchange="cargarEquipo()"></select></div>
@@ -118,6 +120,14 @@
         </div>
     </div>
 
+    <div id="tab-lideres" class="tab-content">
+        <div class="dashboard">
+            <h2 style="margin-top:0; color:#fbbf24;">⭐ Líderes de la Temporada 2026-27 (Top 25)</h2>
+            <div class="dos-columnas" id="lideresContainer"></div>
+        </div>
+    </div>
+
+
         <!-- Ventana Emergente (Modal) para Box Score -->
     <div id="modalBoxScore" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:999; overflow-y:auto; padding:20px; box-sizing:border-box;">
         <div style="max-width:850px; margin:20px auto; background:#1e293b; border-radius:12px; padding:25px; border:1px solid #334155; position:relative;">
@@ -130,5 +140,8 @@
     <script src="copa.js"></script>
     <script src="partidos.js"></script>
     <script src="equipos.js"></script>
+    <script src="lideres.js"></script>
 </body>
+
+    
 </html>
