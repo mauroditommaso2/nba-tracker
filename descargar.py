@@ -44,15 +44,6 @@ ahora = datetime.now(timezone.utc)
 limite_pasado = ahora - timedelta(days=3)
 limite_futuro = ahora + timedelta(days=4)
 
-# Descargar planillas (Box Scores) de los partidos del dia
-for ev in scoreboard.get("events", []):
-    eid = ev["id"]
-    try:
-        res_sum = bajar(u_sum + str(eid))
-        boxscores[eid] = res_sum.get("boxscore", {})
-    except Exception:
-        pass
-
 for t in teams["sports"][0]["leagues"][0]["teams"]:
     tid = t["team"]["id"]
     try:
@@ -69,6 +60,17 @@ for t in teams["sports"][0]["leagues"][0]["teams"]:
                 week_dict[ev["id"]] = ev
     except Exception:
         pass
+
+# Descargar planillas (Box Scores) de los partidos ya jugados y los de hoy
+ids_hoy = {s_ev["id"] for s_ev in scoreboard.get("events", [])}
+for eid, ev in week_dict.items():
+    st = ev.get("competitions", [{}])[0].get("status", {}).get("type", {}).get("state", "pre")
+    if st != "pre" or eid in ids_hoy:
+        try:
+            res_sum = bajar(u_sum + str(eid))
+            boxscores[eid] = res_sum.get("boxscore", {})
+        except Exception:
+            pass
 
 todo = {
     "updated_at": ahora.isoformat(),
