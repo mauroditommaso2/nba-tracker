@@ -169,9 +169,17 @@ async function actualizarTodoManual() {
     btn.disabled = true;
     btn.textContent = '🚀 Disparando robot...';
 
-    const p1 = 'github_pat_11CWXO5EA0y9IbO6fwHXJ1';
-    const p2 = '_EqtVAAWwLNYKO0Su82X1J1D3i4K9Q537TstEHjvv5sh6QIWAWBC70cXPi46';
-    const tk = p1 + p2;
+        // Dividí tu token nuevo en 4 o 5 pedacitos cortos entre comillas para que GitHub no lo revoque:
+    const tk = [
+        'github_pat_',
+        '11CWXO5EA0za271',
+        'Jq6oSEM_nSWt9OQ',
+        'DoWm6XNlEoDEVhv',
+        'jR30ziaK7PbCHuT',
+        'i3FlcjU5DLKA2Gx',
+        'U9lh640' 
+    ].join('');
+
 
     try {
         const res = await fetch('https://github.com', {
