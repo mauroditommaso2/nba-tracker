@@ -8,31 +8,36 @@ function cambiarSolapa(nombre, boton) {
     boton.classList.add('active');
 }
 
-async function iniciarApp() {
+async function iniciarApp(esRefresco = false) {
     try {
+        const equipoPrevio = document.getElementById('teamSelector').value;
         const res = await fetch('nba_data.json?t=' + Date.now());
         db = await res.json();
-        
+
         if (db.updated_at) {
             const fAct = new Date(db.updated_at).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
             document.getElementById('ultimaActualizacion').textContent = `🕒 Última actualización: ${fAct} hs`;
         }
 
-
         listaEquipos = db.teams.sports[0].leagues[0].teams.map(t => t.team).sort((a, b) => a.displayName.localeCompare(b.displayName));
 
         const selector = document.getElementById('teamSelector');
-        selector.innerHTML = '';
-        listaEquipos.forEach(eq => {
-            selector.innerHTML += `<option value="${eq.id}">${eq.displayName}</option>`;
-        });
+        if (!esRefresco || !selector.options.length) {
+            selector.innerHTML = '';
+            listaEquipos.forEach(eq => {
+                selector.innerHTML += `<option value="${eq.id}">${eq.displayName}</option>`;
+            });
+        }
+        if (esRefresco && equipoPrevio) {
+            selector.value = equipoPrevio;
+        }
 
         cargarEquipo();
         cargarPartidos();
         cargarPosiciones();
         if (typeof cargarCopa === 'function') cargarCopa();
     } catch (e) {
-        document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
+        if (!esRefresco) document.getElementById('nombreEquipo').textContent = "Error: " + e.message;
     }
 }
 
@@ -159,9 +164,8 @@ function cargarPosiciones() {
 }
 // Auto-actualizar cada 2 minutos si la pestaña está abierta
 setInterval(() => {
-    iniciarApp();
+    iniciarApp(true);
 }, 120000);
 
-
-iniciarApp();
+iniciarApp(false);
 
