@@ -157,6 +157,10 @@ function cargarPosiciones() {
     llenarTabla(db.standings.children[0].standings.entries, 'tablaEste');
     llenarTabla(db.standings.children[1].standings.entries, 'tablaOeste');
 }
+// Auto-actualizar cada 2 minutos si la pestaña está abierta
+setInterval(() => {
+    iniciarApp();
+}, 120000);
 
 
 iniciarApp();
