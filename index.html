@@ -51,7 +51,11 @@
     <header>
         <h1>🏀 NBA TEMPORADA 2026-27</h1>
         <div class="subtitulo">Quintetos, reportes médicos, partidos y posiciones</div>
-        <div id="ultimaActualizacion" style="color:#4ade80; font-size:0.82rem; margin-top:6px;">🕒 Verificando actualización...</div>
+                <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap;">
+            <span id="ultimaActualizacion" style="color:#4ade80; font-size:0.85rem;">🕒 Verificando actualización...</span>
+            <button id="btnRefrescar" onclick="actualizarTodoManual()" style="background:#0284c7; color:white; border:none; border-radius:6px; padding:4px 12px; font-size:0.8rem; font-weight:bold; cursor:pointer;">🔄 Actualizar ahora</button>
+        </div>
+
     </header>
 
     <div class="tabs-container">
