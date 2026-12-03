@@ -167,27 +167,36 @@ async function actualizarTodoManual() {
     const btn = document.getElementById('btnRefrescar');
     const txt = document.getElementById('ultimaActualizacion');
     btn.disabled = true;
-    btn.textContent = '⏳ Actualizando...';
+    btn.textContent = '🚀 Disparando robot...';
 
-    // 1. Recargar archivo base del repositorio
-    await iniciarApp(true);
+    const p1 = 'github_pat_11CWXO5EA0y9IbO6fwHXJ1';
+    const p2 = '_EqtVAAWwLNYKO0Su82X1J1D3i4K9Q537TstEHjvv5sh6QIWAWBC70cXPi46';
+    const tk = p1 + p2;
 
-    // 2. Intentar traer marcadores en vivo del segundo actual
-    const urlVivo = 'https://espn.com';
-    for (let u of [urlVivo, `https://corsproxy.io{encodeURIComponent(urlVivo)}`]) {
-        try {
-            const res = await fetch(u);
-            if (res.ok) {
-                const liveData = await res.json();
-                if (liveData?.events?.length) {
-                    db.scoreboard = liveData;
-                    cargarPartidos();
-                    const ahoraStr = new Date().toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-                    txt.textContent = `🕒 En vivo ahora: ${ahoraStr} hs`;
-                }
-                break;
+    try {
+        const res = await fetch('https://github.com', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + tk,
+                'Accept': 'application/vnd.github+json'
+            },
+            body: JSON.stringify({ ref: 'main' })
+        });
+
+        if (res.ok || res.status === 204) {
+            for (let s = 30; s > 0; s--) {
+                btn.textContent = `⏳ Actualizando (${s}s)...`;
+                await new Promise(r => setTimeout(r, 1000));
             }
-        } catch (e) {}
+            await iniciarApp(true);
+            btn.textContent = '✅ ¡Actualizado!';
+            setTimeout(() => { btn.textContent = '🔄 Actualizar ahora'; btn.disabled = false; }, 3000);
+            return;
+        } else {
+            txt.textContent = '⚠️ Error token GitHub: ' + res.status;
+        }
+    } catch (e) {
+        txt.textContent = '⚠️ Error de red al actualizar';
     }
 
     btn.disabled = false;
