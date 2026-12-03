@@ -162,6 +162,38 @@ function cargarPosiciones() {
     llenarTabla(db.standings.children[0].standings.entries, 'tablaEste');
     llenarTabla(db.standings.children[1].standings.entries, 'tablaOeste');
 }
+
+async function actualizarTodoManual() {
+    const btn = document.getElementById('btnRefrescar');
+    const txt = document.getElementById('ultimaActualizacion');
+    btn.disabled = true;
+    btn.textContent = '⏳ Actualizando...';
+
+    // 1. Recargar archivo base del repositorio
+    await iniciarApp(true);
+
+    // 2. Intentar traer marcadores en vivo del segundo actual
+    const urlVivo = 'https://espn.com';
+    for (let u of [urlVivo, `https://corsproxy.io{encodeURIComponent(urlVivo)}`]) {
+        try {
+            const res = await fetch(u);
+            if (res.ok) {
+                const liveData = await res.json();
+                if (liveData?.events?.length) {
+                    db.scoreboard = liveData;
+                    cargarPartidos();
+                    const ahoraStr = new Date().toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                    txt.textContent = `🕒 En vivo ahora: ${ahoraStr} hs`;
+                }
+                break;
+            }
+        } catch (e) {}
+    }
+
+    btn.disabled = false;
+    btn.textContent = '🔄 Actualizar ahora';
+}
+
 // Auto-actualizar cada 2 minutos si la pestaña está abierta
 setInterval(() => {
     iniciarApp(true);
