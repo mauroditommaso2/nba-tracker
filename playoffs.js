@@ -2,11 +2,13 @@ function cargarProyeccionPlayoffs() {
     const cont = document.getElementById('playoffsProyeccion');
     if (!cont || !db.standings?.children?.length) return;
 
-    const eventosPost = db.postseason?.events || [];
+    // Filtrar únicamente partidos que realmente sean de Postemporada (season.type === 3)
+    const eventosPost = (db.postseason?.events || []).filter(ev => ev.season?.type === 3);
     const primerEquipo = db.standings.children[0]?.standings?.entries?.[0];
     const g0 = primerEquipo?.stats?.find(s => s.name === 'wins')?.value || 0;
     const p0 = primerEquipo?.stats?.find(s => s.name === 'losses')?.value || 0;
     const temporadaTerminada = (g0 + p0) >= 82 || eventosPost.length > 0;
+
 
     // 1. MODO POSTEMPORADA REAL (Cuando terminan los 82 partidos o arrancan Play-In / Playoffs)
     if (temporadaTerminada) {
