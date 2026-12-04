@@ -177,7 +177,7 @@ function renderComparador() {
                 <div><div style="color:#94a3b8;">3PM</div><strong style="color:#fbbf24; font-size:1.05rem;">${d.suma.tpm.toFixed(1)}</strong></div>
             </div>
             <div style="font-weight:bold; color:${d.confirmado ? '#4ade80' : '#cbd5e1'}; margin-bottom:8px; font-size:0.9rem;">
-                ${d.confirmado ? '✅ Quinteto Titular Confirmado' : '🏀 Quinteto Titular Probable'}
+                                ${d.confirmado ? '✅ Quinteto Confirmado' : '🏀 Quinteto Probable'}${d.fuente || ''}
             </div>
             <table>
                 <thead><tr><th>Jugador</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead>
