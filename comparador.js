@@ -7,7 +7,7 @@ function iniciarComparador() {
     const prevA = selA.value, prevB = selB.value;
     selA.innerHTML = ''; selB.innerHTML = '';
 
-    listaEquipos.forEach((eq, i) => {
+    listaEquipos.forEach((eq) => {
         selA.innerHTML += `<option value="${eq.id}">${eq.displayName}</option>`;
         selB.innerHTML += `<option value="${eq.id}">${eq.displayName}</option>`;
     });
@@ -19,18 +19,21 @@ function iniciarComparador() {
         selB.selectedIndex = 1;
     }
 
-        // Filtrar partidos de hoy (o próximos sin jugar) desde week_games + scoreboard
+    // Corte horario a las 04:00 AM Argentina (resta 4 horas para agrupar la jornada nocturna)
+    const diaNBA = (fechaObj) => {
+        const d = new Date(fechaObj.getTime() - 4 * 60 * 60 * 1000);
+        return d.toLocaleDateString('es-AR');
+    };
+
     const mapaEv = new Map();
     (db.week_games?.events || []).forEach(ev => mapaEv.set(ev.id, ev));
     (db.scoreboard?.events || []).forEach(ev => mapaEv.set(ev.id, ev));
 
-    const hoyStr = new Date().toLocaleDateString('es-AR');
+    const jornadaHoy = diaNBA(new Date());
     const eventosHoy = Array.from(mapaEv.values()).filter(ev => {
         const comp = ev.competitions?.[0];
         const st = comp?.status?.type?.state || ev.status?.type?.state || 'pre';
-        const fechaEv = new Date(ev.date).toLocaleDateString('es-AR');
-        // Mostrar los de la fecha de hoy (o en vivo), descartando los ya terminados de ayer
-        return st === 'in' || (fechaEv === hoyStr && st !== 'post');
+        return st === 'in' || diaNBA(new Date(ev.date)) === jornadaHoy;
     }).sort((a, b) => new Date(a.date) - new Date(b.date));
 
     atajosDiv.innerHTML = eventosHoy.length ? '<span style="color:#94a3b8; font-size:0.82rem; align-self:center;">⚡ Duelos de hoy:</span>' : '';
@@ -42,7 +45,6 @@ function iniciarComparador() {
             atajosDiv.innerHTML += `<button onclick="seleccionarDuelo('${away.team.id}', '${home.team.id}')" style="background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:6px; padding:5px 10px; font-size:0.8rem; cursor:pointer;">${away.team.abbreviation} @ ${home.team.abbreviation}</button>`;
         }
     });
-
 
     renderComparador();
 }
@@ -145,3 +147,4 @@ function renderComparador() {
 
     cont.innerHTML = `<div class="dos-columnas">${cardColumna(a)}${cardColumna(b)}</div>`;
 }
+
