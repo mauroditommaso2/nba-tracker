@@ -82,7 +82,7 @@ function cargarEquipo() {
 
         jugadores.push({
             nombre: p.displayName,
-            pos: p.position?.abbreviation || '-',
+            pos: traducirPos(p.position?.abbreviation),
             pts: pts.toFixed(1),
             reb: reb.toFixed(1),
             ast: ast.toFixed(1),
