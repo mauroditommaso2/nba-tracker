@@ -116,8 +116,8 @@ function obtenerDatosEquipoComp(teamId) {
         const ast = getVal(cats, 'offensive', 'avgAssists');
         const tpm = getVal(cats, 'offensive', 'avgThreePointFieldGoalsMade');
         const min = getVal(cats, 'general', 'avgMinutes');
-        return { id: p.id, nombre: p.displayName, pos: p.position?.abbreviation || '-', pts, reb, ast, tpm, score: min > 0 ? min : pts, fuera: fueraSet.has(p.displayName) };
-    });
+        return { id: p.id, nombre: p.displayName, pos: traducirPos(p.position?.abbreviation), pts, reb, ast, tpm, score: min > 0 ? min : pts, fuera: fueraSet.has(p.displayName) };
+
 
     // 1. Verificar RotoWire primero (mapeando abreviaturas ESPN -> RotoWire)
     const mapRoto = { 'GS': 'GSW', 'NY': 'NYK', 'NO': 'NOP', 'SA': 'SAS', 'UTAH': 'UTA', 'WSH': 'WAS', 'BKN': 'BKN', 'PHX': 'PHX' };
