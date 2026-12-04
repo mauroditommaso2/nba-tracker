@@ -35,7 +35,8 @@ function abrirBoxScore(eventId) {
             const st = ath.stats || [];
             const esTitular = ath.starter ? '⭐ ' : '';
             filas += `<tr>
-                <td><strong>${esTitular}${ath.athlete.displayName}</strong> <span style="color:#64748b;font-size:0.75rem;">${ath.athlete.position?.abbreviation || ''}</span></td>
+                <td><strong>${esTitular}${ath.athlete.displayName}</strong> <span style="color:#64748b;font-size:0.75rem;">${traducirPos(ath.athlete.position?.abbreviation)}
+</span></td>
                 <td>${st[iMin] || '0'}</td>
                 <td><strong>${st[iPts] || '0'}</strong></td>
                 <td>${st[iReb] || '0'}</td>
