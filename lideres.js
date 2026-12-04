@@ -98,6 +98,6 @@ function cargarLideres() {
     cont.innerHTML =
         crearTarjeta('Máximos Anotadores (PTS)', '🔥', 'pts') +
         crearTarjeta('Mejores Reboteadores (REB)', '💪', 'reb') +
-        crearTarjeta('Líderes en Asistencias (AST)', '🎯', 'ast') +
+        crearTarjeta('Líderes en Asistencias (AST)', '🤝', 'ast') +
         crearTarjeta('Triples por Partido (3PM)', '🏹', 'tpm');
 }
