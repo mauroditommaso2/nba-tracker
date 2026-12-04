@@ -38,6 +38,7 @@ async function iniciarApp(esRefresco = false) {
         if (typeof cargarCopa === 'function') cargarCopa();
         if (typeof cargarLideres === 'function') cargarLideres();
         if (typeof iniciarComparador === 'function') iniciarComparador();
+        if (typeof cargarProyeccionPlayoffs === 'function') cargarProyeccionPlayoffs();
 
 
     } catch (e) {
