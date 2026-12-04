@@ -2,6 +2,57 @@ function cargarProyeccionPlayoffs() {
     const cont = document.getElementById('playoffsProyeccion');
     if (!cont || !db.standings?.children?.length) return;
 
+    const eventosPost = db.postseason?.events || [];
+    const primerEquipo = db.standings.children[0]?.standings?.entries?.[0];
+    const g0 = primerEquipo?.stats?.find(s => s.name === 'wins')?.value || 0;
+    const p0 = primerEquipo?.stats?.find(s => s.name === 'losses')?.value || 0;
+    const temporadaTerminada = (g0 + p0) >= 82 || eventosPost.length > 0;
+
+    // 1. MODO POSTEMPORADA REAL (Cuando terminan los 82 partidos o arrancan Play-In / Playoffs)
+    if (temporadaTerminada) {
+        if (!eventosPost.length) {
+            cont.innerHTML = `<div class="copa-card"><div class="copa-titulo" style="color:#fbbf24;">🏆 Fase Regular Finalizada</div><p style="color:#cbd5e1;">Los cruces oficiales de Play-In y Playoffs se están cargando.</p></div>`;
+            return;
+        }
+
+        // Agrupar partidos reales por ronda (Play-In, First Round, Semifinals, Conf Finals, NBA Finals)
+        const rondas = {};
+        eventosPost.forEach(ev => {
+            const comp = ev.competitions?.[0];
+            const nota = comp?.notes?.[0]?.headline || 'Playoffs NBA';
+            if (!rondas[nota]) rondas[nota] = [];
+            rondas[nota].push(ev);
+        });
+
+        let htmlPost = `<h3 style="color:#fbbf24; margin-bottom:15px;">🏆 Cuadro Oficial de Play-In y Playoffs</h3><div class="dos-columnas">`;
+        Object.keys(rondas).forEach(nombreRonda => {
+            const cards = rondas[nombreRonda].map(ev => {
+                const comp = ev.competitions[0];
+                const away = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[0];
+                const home = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[1];
+                const st = comp.status?.type?.state || 'pre';
+                const serieTxt = comp.series?.summary || (st === 'pre' ? new Date(ev.date).toLocaleDateString('es-AR') : comp.status?.type?.detail);
+                return `<div style="background:#1e293b; border:1px solid #334155; border-radius:6px; padding:10px; margin-bottom:8px;">
+                    <div style="color:#38bdf8; font-size:0.75rem; font-weight:bold; margin-bottom:5px;">${serieTxt}</div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                        <span style="display:flex; align-items:center; gap:6px;"><img src="${away.team.logo}" width="18"> <strong>${away.team.shortDisplayName}</strong></span>
+                        <strong>${st === 'pre' ? '-' : away.score}</strong>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span style="display:flex; align-items:center; gap:6px;"><img src="${home.team.logo}" width="18"> <strong>${home.team.shortDisplayName}</strong></span>
+                        <strong>${st === 'pre' ? '-' : home.score}</strong>
+                    </div>
+                </div>`;
+            }).join('');
+
+            htmlPost += `<div class="copa-card" style="margin-bottom:0;"><div class="copa-titulo" style="color:#fff;">${nombreRonda}</div>${cards}</div>`;
+        });
+        htmlPost += `</div>`;
+        cont.innerHTML = htmlPost;
+        return;
+    }
+
+    // 2. MODO PROYECCIÓN (Mientras se juega la Temporada Regular)
     const armarConferencia = (lista, titulo, colorTitulo) => {
         const ord = [...lista].sort((a, b) => (b.stats.find(s => s.name === 'winPercent')?.value || 0) - (a.stats.find(s => s.name === 'winPercent')?.value || 0));
         if (ord.length < 10) return '';
@@ -10,11 +61,7 @@ function cargarProyeccionPlayoffs() {
             const item = ord[pos - 1];
             const eqInfo = listaEquipos.find(e => e.id === item.team.id);
             const logo = item.team.logos?.[0]?.href || eqInfo?.logos?.[0]?.href || '';
-            return {
-                pos,
-                nombre: item.team.shortDisplayName || item.team.displayName,
-                logo
-            };
+            return { pos, nombre: item.team.shortDisplayName || item.team.displayName, logo };
         };
 
         const filaCruce = (t1, t2, etiqueta = '') => `
@@ -39,11 +86,9 @@ function cargarProyeccionPlayoffs() {
         return `
             <div class="copa-card" style="margin-bottom:0;">
                 <div class="copa-titulo" style="color:${colorTitulo}; font-size:1.1rem;">🏆 Proyección ${titulo} (Hoy)</div>
-                
                 <div style="color:#fbbf24; font-size:0.82rem; font-weight:bold; margin-bottom:8px;">⚡ TORNEO PLAY-IN</div>
                 ${filaCruce(t7, t8, 'Por #7')}
                 ${filaCruce(t9, t10, 'Eliminación')}
-
                 <div style="color:#38bdf8; font-size:0.82rem; font-weight:bold; margin-top:15px; margin-bottom:8px;">🔥 PRIMERA RONDA PLAYOFFS</div>
                 ${filaCruce(t1, t8, '1 vs 8*')}
                 ${filaCruce(t4, t5, '4 vs 5')}
