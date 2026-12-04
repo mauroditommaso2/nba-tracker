@@ -19,10 +19,22 @@ function iniciarComparador() {
         selB.selectedIndex = 1;
     }
 
-    // Generar botones rápidos con los partidos de hoy/próximos
-    const eventos = db.scoreboard?.events || [];
-    atajosDiv.innerHTML = eventos.length ? '<span style="color:#94a3b8; font-size:0.82rem; align-self:center;">⚡ Duelos de hoy:</span>' : '';
-    eventos.forEach(ev => {
+        // Filtrar partidos de hoy (o próximos sin jugar) desde week_games + scoreboard
+    const mapaEv = new Map();
+    (db.week_games?.events || []).forEach(ev => mapaEv.set(ev.id, ev));
+    (db.scoreboard?.events || []).forEach(ev => mapaEv.set(ev.id, ev));
+
+    const hoyStr = new Date().toLocaleDateString('es-AR');
+    const eventosHoy = Array.from(mapaEv.values()).filter(ev => {
+        const comp = ev.competitions?.[0];
+        const st = comp?.status?.type?.state || ev.status?.type?.state || 'pre';
+        const fechaEv = new Date(ev.date).toLocaleDateString('es-AR');
+        // Mostrar los de la fecha de hoy (o en vivo), descartando los ya terminados de ayer
+        return st === 'in' || (fechaEv === hoyStr && st !== 'post');
+    }).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    atajosDiv.innerHTML = eventosHoy.length ? '<span style="color:#94a3b8; font-size:0.82rem; align-self:center;">⚡ Duelos de hoy:</span>' : '';
+    eventosHoy.forEach(ev => {
         const comp = ev.competitions?.[0];
         const away = comp?.competitors?.find(c => c.homeAway === 'away');
         const home = comp?.competitors?.find(c => c.homeAway === 'home');
@@ -30,6 +42,7 @@ function iniciarComparador() {
             atajosDiv.innerHTML += `<button onclick="seleccionarDuelo('${away.team.id}', '${home.team.id}')" style="background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:6px; padding:5px 10px; font-size:0.8rem; cursor:pointer;">${away.team.abbreviation} @ ${home.team.abbreviation}</button>`;
         }
     });
+
 
     renderComparador();
 }
