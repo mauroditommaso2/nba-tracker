@@ -1,6 +1,20 @@
 let db = null;
 let listaEquipos = [];
 
+function traducirPos(abbr) {
+    const mapa = {
+        'PG': 'Base (PG)',
+        'SG': 'Escolta (SG)',
+        'SF': 'Alero (SF)',
+        'PF': 'Ala-pívot (PF)',
+        'C':  'Pívot (C)',
+        'G':  'Base/Escolta (G)',
+        'F':  'Alero/Ala-pívot (F)'
+    };
+    return mapa[abbr] || abbr || '-';
+}
+
+
 function cambiarSolapa(nombre, boton) {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
