@@ -165,16 +165,37 @@ function calcularProbabilidad(a, b) {
         return ids.includes(a.eq?.id) && ids.includes(b.eq?.id) && diaNBA(new Date(ev.date)) === jornadaHoy;
     });
 
-    if (dueloHoy && db.boxscores?.[dueloHoy.id]?.predictor?.homeTeam) {
-        const pred = db.boxscores[dueloHoy.id].predictor;
+       const boxDuelo = dueloHoy ? db.boxscores?.[dueloHoy.id] : null;
+    if (boxDuelo) {
         const comp = dueloHoy.competitions[0];
         const homeId = comp.competitors.find(c => c.homeAway === 'home')?.team?.id;
-        const pHome = parseFloat(pred.homeTeam.gameProjection || 50);
-        const pAway = parseFloat(pred.awayTeam.gameProjection || 50);
-        const probA = (a.eq?.id === homeId) ? pHome : pAway;
-        const probB = (b.eq?.id === homeId) ? pHome : pAway;
-        return { probA: probA.toFixed(1), probB: probB.toFixed(1), fuente: '📊 ESPN Analytics (Oficial)' };
+
+        // 1A. Si el partido ya empezó o ESPN publicó winprobability
+        const wp = boxDuelo.winprobability || [];
+        if (wp.length > 0) {
+            const ultimo = wp[wp.length - 1];
+            const pHome = parseFloat(ultimo.homeWinPercentage || 0.5) * 100;
+            const pAway = 100 - pHome;
+            const probA = (a.eq?.id === homeId) ? pHome : pAway;
+            const probB = 100 - probA;
+            return { probA: probA.toFixed(1), probB: probB.toFixed(1), fuente: '📊 ESPN Win Probability (En Vivo)' };
+        }
+
+        // 1B. Si aún no empezó, usar probabilidades implícitas de ESPN Pickcenter
+        const pc = boxDuelo.pickcenter?.[0];
+        const mlHome = pc?.homeTeamOdds?.moneyLine;
+        const mlAway = pc?.awayTeamOdds?.moneyLine;
+        if (mlHome && mlAway) {
+            const impl = (ml) => ml < 0 ? (-ml) / (-ml + 100) : 100 / (ml + 100);
+            const rawH = impl(mlHome), rawA = impl(mlAway);
+            const pHome = (rawH / (rawH + rawA)) * 100;
+            const pAway = 100 - pHome;
+            const probA = (a.eq?.id === homeId) ? pHome : pAway;
+            const probB = 100 - probA;
+            return { probA: probA.toFixed(1), probB: probB.toFixed(1), fuente: '📊 ESPN Odds / Mercado Oficial' };
+        }
     }
+
 
     // 2. Si no juegan hoy, calcular modelo por Record + Poder del Quinteto Sano
     const getWinPct = (id) => {
