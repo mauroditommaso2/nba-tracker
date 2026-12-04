@@ -153,6 +153,48 @@ function obtenerDatosEquipoComp(teamId) {
 
    
 
+function calcularProbabilidad(a, b) {
+    // 1. Verificar si juegan entre si hoy y ESPN tiene predictor oficial
+    const diaNBA = (fechaObj) => new Date(fechaObj.getTime() - 4 * 60 * 60 * 1000).toLocaleDateString('es-AR');
+    const jornadaHoy = diaNBA(new Date());
+    const eventos = [...(db.scoreboard?.events || []), ...(db.week_games?.events || [])];
+
+    const dueloHoy = eventos.find(ev => {
+        const comp = ev.competitions?.[0];
+        const ids = (comp?.competitors || []).map(c => c.team?.id);
+        return ids.includes(a.eq?.id) && ids.includes(b.eq?.id) && diaNBA(new Date(ev.date)) === jornadaHoy;
+    });
+
+    if (dueloHoy && db.boxscores?.[dueloHoy.id]?.predictor?.homeTeam) {
+        const pred = db.boxscores[dueloHoy.id].predictor;
+        const comp = dueloHoy.competitions[0];
+        const homeId = comp.competitors.find(c => c.homeAway === 'home')?.team?.id;
+        const pHome = parseFloat(pred.homeTeam.gameProjection || 50);
+        const pAway = parseFloat(pred.awayTeam.gameProjection || 50);
+        const probA = (a.eq?.id === homeId) ? pHome : pAway;
+        const probB = (b.eq?.id === homeId) ? pHome : pAway;
+        return { probA: probA.toFixed(1), probB: probB.toFixed(1), fuente: '📊 ESPN Analytics (Oficial)' };
+    }
+
+    // 2. Si no juegan hoy, calcular modelo por Record + Poder del Quinteto Sano
+    const getWinPct = (id) => {
+        let pct = 0.5;
+        (db.standings?.children || []).forEach(conf => {
+            const st = (conf.standings?.entries || []).find(e => e.team.id === id);
+            if (st) pct = parseFloat(st.stats.find(s => s.name === 'winPercent')?.value || 0.5);
+        });
+        return pct;
+    };
+
+    const scoreA = (getWinPct(a.eq?.id) * 100) + (a.suma.pts * 0.45);
+    const scoreB = (getWinPct(b.eq?.id) * 100) + (b.suma.pts * 0.45);
+    const total = (scoreA + scoreB) || 1;
+    const probA = Math.min(92, Math.max(8, (scoreA / total) * 100));
+    const probB = 100 - probA;
+
+    return { probA: probA.toFixed(1), probB: probB.toFixed(1), fuente: '🧮 Modelo Rendimiento + Quinteto Sano' };
+}
+
 function renderComparador() {
     const idA = document.getElementById('compTeamA').value;
     const idB = document.getElementById('compTeamB').value;
@@ -161,6 +203,27 @@ function renderComparador() {
 
     const a = obtenerDatosEquipoComp(idA);
     const b = obtenerDatosEquipoComp(idB);
+    const prob = calcularProbabilidad(a, b);
+
+    const barraProbabilidad = `
+        <div class="copa-card" style="margin-bottom:20px; text-align:center;">
+            <div style="color:#94a3b8; font-size:0.8rem; margin-bottom:8px; font-weight:bold;">PROB. DE VICTORIA • ${prob.fuente}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:1.1rem;">
+                <span style="display:flex; align-items:center; gap:8px; color:#38bdf8;">
+                    <img src="${a.eq?.logos?.[0]?.href || ''}" width="24">
+                    <strong>${a.eq?.shortDisplayName} ${prob.probA}%</strong>
+                </span>
+                <span style="display:flex; align-items:center; gap:8px; color:#fbbf24;">
+                    <strong>${prob.probB}% ${b.eq?.shortDisplayName}</strong>
+                    <img src="${b.eq?.logos?.[0]?.href || ''}" width="24">
+                </span>
+            </div>
+            <div style="width:100%; height:12px; background:#1e293b; border-radius:6px; overflow:hidden; display:flex;">
+                <div style="width:${prob.probA}%; background:#38bdf8; transition:width 0.4s;"></div>
+                <div style="width:${prob.probB}%; background:#fbbf24; transition:width 0.4s;"></div>
+            </div>
+        </div>
+    `;
 
     const cardColumna = (d) => `
         <div class="copa-card" style="margin-bottom:0; border-top: 4px solid #${d.eq?.color || '38bdf8'};">
@@ -178,7 +241,7 @@ function renderComparador() {
                 <div><div style="color:#94a3b8;">3PM</div><strong style="color:#fbbf24; font-size:1.05rem;">${d.suma.tpm.toFixed(1)}</strong></div>
             </div>
             <div style="font-weight:bold; color:${d.confirmado ? '#4ade80' : '#cbd5e1'}; margin-bottom:8px; font-size:0.9rem;">
-                                ${d.confirmado ? '✅ Quinteto Confirmado' : '🏀 Quinteto Probable'}${d.fuente || ''}
+                ${d.confirmado ? '✅ Quinteto Confirmado' : '🏀 Quinteto Probable'}${d.fuente || ''}
             </div>
             <table>
                 <thead><tr><th>Jugador</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead>
@@ -195,5 +258,6 @@ function renderComparador() {
         </div>
     `;
 
-    cont.innerHTML = `<div class="dos-columnas">${cardColumna(a)}${cardColumna(b)}</div>`;
+    cont.innerHTML = barraProbabilidad + `<div class="dos-columnas">${cardColumna(a)}${cardColumna(b)}</div>`;
 }
+
