@@ -101,14 +101,17 @@ function cargarEquipo() {
     const tBody = document.getElementById('tablaStats');
     qDiv.innerHTML = ''; tBody.innerHTML = '';
 
-    quinteto.forEach(j => {
+        quinteto.forEach(j => {
         qDiv.innerHTML += `<div class="jugador-card" style="border-top-color:#${eq.color || '3b82f6'}">
             <div class="posicion">${j.pos}</div>
-            <div class="jugador-nombre">${j.nombre}</div>
-            <div class="stats-mini">${j.pts} PTS | ${j.reb} REB | ${j.ast} AST</div>
-            <div class="stats-mini" style="color:#38bdf8; margin-top:4px;">🎯 ${j.tpm} 3PM</div>
+            <div class="jugador-nombre" style="margin-bottom:8px;">${j.nombre}</div>
+            <div class="stats-mini" style="margin-bottom:3px; color:#fff;">🔥 <strong>${j.pts} PTS</strong></div>
+            <div class="stats-mini" style="margin-bottom:3px;">💪 ${j.reb} REB</div>
+            <div class="stats-mini" style="margin-bottom:3px;">🤝 ${j.ast} AST</div>
+            <div class="stats-mini" style="color:#38bdf8;">🏹 ${j.tpm} 3PM</div>
         </div>`;
     });
+
 
     jugadores.forEach(j => {
         tBody.innerHTML += `<tr><td><strong>${j.nombre}</strong></td><td>${j.pos}</td><td>${j.pts}</td><td>${j.reb}</td><td>${j.ast}</td><td>${j.tpm}</td><td>${j.fg}%</td></tr>`;
