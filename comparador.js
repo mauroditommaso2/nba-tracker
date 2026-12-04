@@ -19,7 +19,6 @@ function iniciarComparador() {
         selB.selectedIndex = 1;
     }
 
-    // Corte horario a las 04:00 AM Argentina (resta 4 horas para agrupar la jornada nocturna)
     const diaNBA = (fechaObj) => {
         const d = new Date(fechaObj.getTime() - 4 * 60 * 60 * 1000);
         return d.toLocaleDateString('es-AR');
@@ -53,6 +52,27 @@ function seleccionarDuelo(idA, idB) {
     document.getElementById('compTeamA').value = idA;
     document.getElementById('compTeamB').value = idB;
     renderComparador();
+}
+
+function buscarTitularesConfirmados(teamId) {
+    const diaNBA = (fechaObj) => new Date(fechaObj.getTime() - 4 * 60 * 60 * 1000).toLocaleDateString('es-AR');
+    const jornadaHoy = diaNBA(new Date());
+
+    // Buscar si el equipo juega hoy y ya tiene boxscore con 5 titulares confirmados (starter: true)
+    const eventos = [...(db.scoreboard?.events || []), ...(db.week_games?.events || [])];
+    const evHoy = eventos.find(ev => {
+        const comp = ev.competitions?.[0];
+        const st = comp?.status?.type?.state || ev.status?.type?.state || 'pre';
+        const juega = comp?.competitors?.some(c => c.team.id === teamId);
+        return juega && (st === 'in' || diaNBA(new Date(ev.date)) === jornadaHoy);
+    });
+
+    if (!evHoy || !db.boxscores?.[evHoy.id]) return null;
+    const eqBox = (db.boxscores[evHoy.id].players || []).find(p => p.team?.id === teamId);
+    const atletas = eqBox?.statistics?.[0]?.athletes || [];
+    const titulares = atletas.filter(a => a.starter === true).map(a => a.athlete?.id);
+
+    return titulares.length === 5 ? new Set(titulares) : null;
 }
 
 function obtenerDatosEquipoComp(teamId) {
@@ -96,13 +116,18 @@ function obtenerDatosEquipoComp(teamId) {
         const ast = getVal(cats, 'offensive', 'avgAssists');
         const tpm = getVal(cats, 'offensive', 'avgThreePointFieldGoalsMade');
         const min = getVal(cats, 'general', 'avgMinutes');
-        return { nombre: p.displayName, pos: p.position?.abbreviation || '-', pts, reb, ast, tpm, score: min > 0 ? min : pts, fuera: fueraSet.has(p.displayName) };
+        return { id: p.id, nombre: p.displayName, pos: p.position?.abbreviation || '-', pts, reb, ast, tpm, score: min > 0 ? min : pts, fuera: fueraSet.has(p.displayName) };
     });
 
-    const quinteto = jugadores.filter(j => !j.fuera).sort((a, b) => b.score - a.score).slice(0, 5);
+    const idsConfirmados = buscarTitularesConfirmados(teamId);
+    const confirmado = idsConfirmados !== null;
+    const quinteto = confirmado
+        ? jugadores.filter(j => idsConfirmados.has(j.id))
+        : jugadores.filter(j => !j.fuera).sort((a, b) => b.score - a.score).slice(0, 5);
+
     const suma = quinteto.reduce((acc, j) => ({ pts: acc.pts + j.pts, reb: acc.reb + j.reb, ast: acc.ast + j.ast, tpm: acc.tpm + j.tpm }), { pts: 0, reb: 0, ast: 0, tpm: 0 });
 
-    return { eq, record, posConf, quinteto, suma, bajas, duda };
+    return { eq, record, posConf, quinteto, suma, bajas, duda, confirmado };
 }
 
 function renderComparador() {
@@ -129,7 +154,9 @@ function renderComparador() {
                 <div><div style="color:#94a3b8;">AST</div><strong style="color:#fff; font-size:1.05rem;">${d.suma.ast.toFixed(1)}</strong></div>
                 <div><div style="color:#94a3b8;">3PM</div><strong style="color:#fbbf24; font-size:1.05rem;">${d.suma.tpm.toFixed(1)}</strong></div>
             </div>
-            <div style="font-weight:bold; color:#cbd5e1; margin-bottom:8px; font-size:0.9rem;">🏀 Quinteto Titular Probable</div>
+            <div style="font-weight:bold; color:${d.confirmado ? '#4ade80' : '#cbd5e1'}; margin-bottom:8px; font-size:0.9rem;">
+                ${d.confirmado ? '✅ Quinteto Titular Confirmado' : '🏀 Quinteto Titular Probable'}
+            </div>
             <table>
                 <thead><tr><th>Jugador</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th></tr></thead>
                 <tbody>
@@ -147,4 +174,3 @@ function renderComparador() {
 
     cont.innerHTML = `<div class="dos-columnas">${cardColumna(a)}${cardColumna(b)}</div>`;
 }
-
