@@ -119,16 +119,38 @@ function obtenerDatosEquipoComp(teamId) {
         return { id: p.id, nombre: p.displayName, pos: p.position?.abbreviation || '-', pts, reb, ast, tpm, score: min > 0 ? min : pts, fuera: fueraSet.has(p.displayName) };
     });
 
-    const idsConfirmados = buscarTitularesConfirmados(teamId);
-    const confirmado = idsConfirmados !== null;
-    const quinteto = confirmado
-        ? jugadores.filter(j => idsConfirmados.has(j.id))
-        : jugadores.filter(j => !j.fuera).sort((a, b) => b.score - a.score).slice(0, 5);
+    // 1. Verificar RotoWire primero (mapeando abreviaturas ESPN -> RotoWire)
+    const mapRoto = { 'GS': 'GSW', 'NY': 'NYK', 'NO': 'NOP', 'SA': 'SAS', 'UTAH': 'UTA', 'WSH': 'WAS', 'BKN': 'BKN', 'PHX': 'PHX' };
+    const abbrRoto = mapRoto[eq?.abbreviation] || eq?.abbreviation;
+    const rotoInfo = db.rotowire?.[abbrRoto];
+
+    let quinteto = [];
+    let confirmado = false;
+    let fuente = '';
+
+    if (rotoInfo && rotoInfo.players?.length === 5) {
+        confirmado = rotoInfo.status === 'Confirmed';
+        fuente = ' (RotoWire)';
+        quinteto = rotoInfo.players.map(nomRoto => {
+            const found = jugadores.find(j => j.nombre.toLowerCase() === nomRoto.toLowerCase());
+            return found || { nombre: nomRoto, pos: '-', pts: 0, reb: 0, ast: 0, tpm: 0 };
+        });
+    } else {
+        const idsConfirmados = buscarTitularesConfirmados(teamId);
+        confirmado = idsConfirmados !== null;
+        quinteto = confirmado
+            ? jugadores.filter(j => idsConfirmados.has(j.id))
+            : jugadores.filter(j => !j.fuera).sort((a, b) => b.score - a.score).slice(0, 5);
+    }
 
     const suma = quinteto.reduce((acc, j) => ({ pts: acc.pts + j.pts, reb: acc.reb + j.reb, ast: acc.ast + j.ast, tpm: acc.tpm + j.tpm }), { pts: 0, reb: 0, ast: 0, tpm: 0 });
 
-    return { eq, record, posConf, quinteto, suma, bajas, duda, confirmado };
+    return { eq, record, posConf, quinteto, suma, bajas, duda, confirmado, fuente };
 }
+
+
+
+   
 
 function renderComparador() {
     const idA = document.getElementById('compTeamA').value;
