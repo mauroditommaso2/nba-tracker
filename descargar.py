@@ -15,6 +15,8 @@ u_base  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc
 u_sum   = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3N1bW1hcnk/ZXZlbnQ9")
 u_pstat = dec("aHR0cHM6Ly9zaXRlLndlYi5hcGkuZXNwbi5jb20vYXBpcy9jb21tb24vdjMvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3N0YXRpc3RpY3MvYnlhdGhsZXRlP2lzcXVhbGlmaWVkPWZhbHNlJmxpbWl0PTYwMA==")
 u_roto  = dec("aHR0cHM6Ly93d3cucm90b3dpcmUuY29tL2Jhc2tldGJhbGwvbmJhLWxpbmV1cHMucGhw")
+u_post  = dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ/c2Vhc29udHlwZT0zJmxpbWl0PTEwMA==")
+
 
 headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
@@ -96,6 +98,11 @@ for eid, ev in week_dict.items():
             boxscores[eid] = res_sum.get("boxscore", {})
         except Exception:
             pass
+try:
+    postseason = bajar(u_post)
+except Exception:
+    postseason = {"events": []}
+
 
 todo = {
     "updated_at": ahora.isoformat(),
@@ -104,6 +111,7 @@ todo = {
     "week_games": {"events": list(week_dict.values())},
     "standings": standings,
     "cup_games": {"events": list(cup_dict.values())},
+    "postseason": postseason,
     "injuries": injuries,
     "rosters": rosters,
     "player_stats": player_stats,
