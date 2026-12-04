@@ -76,13 +76,15 @@ function cargarPartidos() {
         return;
     }
 
-    const hoyStr = new Date().toLocaleDateString('es-AR');
+    // Corte horario a las 04:00 AM Argentina (resta 4 horas para mantener partidos de madrugada en la jornada anterior)
+    const diaNBA = (fechaObj) => new Date(fechaObj.getTime() - 4 * 60 * 60 * 1000).toLocaleDateString('es-AR');
+    const hoyStr = diaNBA(new Date());
     const delDia = [], futuros = [], anteriores = [];
 
     eventos.forEach(ev => {
         const comp = ev.competitions?.[0];
         const state = comp?.status?.type?.state || ev.status?.type?.state || 'pre';
-        const fechaEvStr = new Date(ev.date).toLocaleDateString('es-AR');
+        const fechaEvStr = diaNBA(new Date(ev.date));
 
         if (state === 'in' || fechaEvStr === hoyStr) {
             delDia.push(ev);
