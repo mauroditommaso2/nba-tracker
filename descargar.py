@@ -96,6 +96,7 @@ for eid, ev in week_dict.items():
         try:
             res_sum = bajar(u_sum + str(eid))
             boxscores[eid] = res_sum.get("boxscore", {})
+            boxscores[eid]["predictor"] = res_sum.get("predictor", {})
         except Exception:
             pass
 try:
