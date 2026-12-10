@@ -72,22 +72,13 @@ ahora = datetime.now(timezone.utc)
 limite_pasado = ahora - timedelta(days=3)
 limite_futuro = ahora + timedelta(days=4)
 
-for t in teams["sports"][0]["leagues"][0]["teams"]:
-    tid = t["team"]["id"]
-    try:
-        rosters[tid] = bajar(u_base + str(tid) + "/roster")
-    except Exception:
-        rosters[tid] = {"athletes": []}
-    try:
-        sch = bajar(u_base + str(tid) + "/schedule")
-        for ev in sch.get("events", []):
-            if "cup" in json.dumps(ev).lower():
-                cup_dict[ev["id"]] = ev
-            f_ev = datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
-            if limite_pasado <= f_ev <= limite_futuro:
-                week_dict[ev["id"]] = ev
-    except Exception:
-        pass
+# Leer archivo anterior si existe para conservar cuotas pre-partido cuando ya empezo el juego
+prev_boxscores = {}
+try:
+    with open("nba_data.json", "r", encoding="utf-8") as f_old:
+        prev_boxscores = json.load(f_old).get("boxscores", {})
+except Exception:
+    pass
 
 ids_hoy = {s_ev["id"] for s_ev in scoreboard.get("events", [])}
 for eid, ev in week_dict.items():
@@ -96,15 +87,14 @@ for eid, ev in week_dict.items():
         try:
             res_sum = bajar(u_sum + str(eid))
             boxscores[eid] = res_sum.get("boxscore", {})
-            boxscores[eid]["pickcenter"] = res_sum.get("pickcenter", [])
+            pc_actual = res_sum.get("pickcenter", [])
+            pc_previo = prev_boxscores.get(eid, {}).get("pickcenter", [])
+            # Si el partido ya empezo y tenemos el pickcenter previo guardado, lo conservamos fijo
+            boxscores[eid]["pickcenter"] = pc_previo if (st != "pre" and pc_previo) else pc_actual
             boxscores[eid]["winprobability"] = res_sum.get("winprobability", [])
         except Exception:
             pass
 
-try:
-    postseason = bajar(u_post)
-except Exception:
-    postseason = {"events": []}
 
 
 todo = {
