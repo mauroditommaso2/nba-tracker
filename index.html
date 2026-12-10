@@ -16,7 +16,7 @@
         .tab-content.active { display: block; }
         .selector-container { margin: 0 auto 25px auto; max-width: 500px; }
         select { width: 100%; padding: 12px; font-size: 1.1rem; border-radius: 8px; border: 2px solid #334155; background: #1e293b; color: #fff; }
-        .dashboard { background: #1e293b; border-radius: 12px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .dashboard { max-width: 1120px; margin: 0 auto 40px auto; background: #1e293b; border-radius: 12px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
         .equipo-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #334155; padding-bottom: 15px; margin-bottom: 20px; }
         .equipo-nombre { font-size: 1.8rem; font-weight: bold; }
         .proximo-partido { background: #0f172a; padding: 8px 14px; border-radius: 6px; font-size: 0.9rem; color: #38bdf8; border: 1px solid #0284c7; }
@@ -114,7 +114,7 @@
                     <h3>Conferencia Este</h3>
                     <table>
                         <thead>
-                            <tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>%</th><th>DIF</th><th>LOC</th><th>VIS</th><th>U10</th><th>RACHA</th></tr>
+                    <tr style="font-size:0.75rem;"><th style="padding:7px 4px;">#</th><th style="padding:7px 4px;">Equipo</th><th style="padding:7px 3px;">G</th><th style="padding:7px 3px;">P</th><th style="padding:7px 3px;">%</th><th style="padding:7px 3px;">DIF</th><th style="padding:7px 3px;">LOC</th><th style="padding:7px 3px;">VIS</th><th style="padding:7px 3px;">U10</th><th style="padding:7px 3px;">RACHA</th></tr>
                         </thead>
                         <tbody id="tablaEste"></tbody>
                     </table>
@@ -122,9 +122,9 @@
                 <div style="overflow-x:auto;">
                     <h3>Conferencia Oeste</h3>
                     <table>
-                        <thead>
-                            <tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>%</th><th>DIF</th><th>LOC</th><th>VIS</th><th>U10</th><th>RACHA</th></tr>
-                        </thead>
+                            <thead>
+                     <tr style="font-size:0.75rem;"><th style="padding:7px 4px;">#</th><th style="padding:7px 4px;">Equipo</th><th style="padding:7px 3px;">G</th><th style="padding:7px 3px;">P</th><th style="padding:7px 3px;">%</th><th style="padding:7px 3px;">DIF</th><th style="padding:7px 3px;">LOC</th><th style="padding:7px 3px;">VIS</th><th style="padding:7px 3px;">U10</th><th style="padding:7px 3px;">RACHA</th></tr>
+                    </thead>
                         <tbody id="tablaOeste"></tbody>
                     </table>
                 </div>
