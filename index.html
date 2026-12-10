@@ -110,18 +110,33 @@
     <div id="tab-posiciones" class="tab-content active">
         <div class="dashboard">
             <div class="dos-columnas">
-                <div>
+                <div style="overflow-x:auto;">
                     <h3>Conferencia Este</h3>
-                    <table><thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>Zona</th></tr></thead><tbody id="tablaEste"></tbody></table>
+                    <table>
+                        <thead>
+                            <tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>%</th><th>DIF</th><th>LOC</th><th>VIS</th><th>U10</th><th>RACHA</th></tr>
+                        </thead>
+                        <tbody id="tablaEste"></tbody>
+                    </table>
                 </div>
-                <div>
+                <div style="overflow-x:auto;">
                     <h3>Conferencia Oeste</h3>
-                    <table><thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>Zona</th></tr></thead><tbody id="tablaOeste"></tbody></table>
+                    <table>
+                        <thead>
+                            <tr><th>#</th><th>Equipo</th><th>G</th><th>P</th><th>%</th><th>DIF</th><th>LOC</th><th>VIS</th><th>U10</th><th>RACHA</th></tr>
+                        </thead>
+                        <tbody id="tablaOeste"></tbody>
+                    </table>
                 </div>
+            </div>
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px 15px; display:flex; gap:20px; flex-wrap:wrap; font-size:0.82rem; color:#cbd5e1; margin-top:15px;">
+                <span style="display:flex; align-items:center; gap:8px;"><span style="width:12px; height:12px; background:#22c55e; border-radius:2px; display:inline-block;"></span> Clasificación directa a Playoffs (1° al 6°)</span>
+                <span style="display:flex; align-items:center; gap:8px;"><span style="width:12px; height:12px; background:#f59e0b; border-radius:2px; display:inline-block;"></span> Torneo Play-In (7° al 10°)</span>
             </div>
             <div id="playoffsProyeccion" style="margin-top:30px;"></div>
         </div>
     </div>
+
 
 
     <div id="tab-copa" class="tab-content">
