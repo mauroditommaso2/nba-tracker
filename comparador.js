@@ -192,15 +192,19 @@ function obtenerInfoDueloHoy(a, b) {
         const st = comp.status?.type?.state || 'pre';
         const fecha = new Date(dueloHoy.date).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-        const canalesSet = new Set();
-        (comp.broadcasts || []).forEach(br => {
-            if (br.market) canalesSet.add(br.market);
-            (br.names || []).forEach(n => canalesSet.add(n));
-        });
-        (comp.geoBroadcasts || []).forEach(gb => {
-            if (gb.media?.shortName) canalesSet.add(gb.media.shortName);
-        });
-        const canalesTxt = canalesSet.size ? Array.from(canalesSet).join(' • ') : 'NBA League Pass';
+        // Traducir transmisiones de EE. UU. a plataformas disponibles en Argentina
+        const rawNombres = [];
+        (comp.broadcasts || []).forEach(br => (br.names || []).forEach(n => rawNombres.push(n.toLowerCase())));
+        (comp.geoBroadcasts || []).forEach(gb => { if (gb.media?.shortName) rawNombres.push(gb.media.shortName.toLowerCase()); });
+        const txtBr = rawNombres.join(' ');
+
+        const plataformasAR = ['NBA League Pass'];
+        if (txtBr.includes('espn') || txtBr.includes('abc')) plataformasAR.unshift('ESPN / Disney+');
+        if (txtBr.includes('prime')) plataformasAR.unshift('Amazon Prime Video');
+        if (txtBr.includes('tnt') || txtBr.includes('trutv') || txtBr.includes('max')) plataformasAR.unshift('TNT Sports / Max');
+
+        const canalesTxt = plataformasAR.join(' • ');
+
 
         const estadoTxt = st === 'pre' ? '🕒 ' + fecha + ' hs' : (st === 'in' ? '🔴 EN VIVO (' + comp.status?.type?.detail + ')' : '✅ Finalizado (' + fecha + ' hs)');
         infoPartidoHtml = '<div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:10px 15px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; font-size:0.88rem;">' +
