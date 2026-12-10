@@ -158,29 +158,54 @@ function cargarPosiciones() {
             return pctB - pctA;
         });
 
+        const getStat = (item, nombres, campo = 'displayValue') => {
+            for (const n of nombres) {
+                const st = item.stats.find(s => s.name === n || s.type === n);
+                if (st && st[campo] !== undefined && st[campo] !== '') return st[campo];
+            }
+            return '-';
+        };
+
         ordenada.forEach((item, idx) => {
-            const g = item.stats.find(s => s.name === 'wins')?.value || 0;
-            const p = item.stats.find(s => s.name === 'losses')?.value || 0;
             const pos = idx + 1;
-            const zona = pos <= 6 ? '<span class="badge-playoff">Playoffs</span>' : (pos <= 10 ? '<span class="badge-playin">Play-In</span>' : '-');
+            const g = getStat(item, ['wins'], 'value');
+            const p = getStat(item, ['losses'], 'value');
+            const pctNum = parseFloat(getStat(item, ['winPercent'], 'value') || 0);
+            const pctStr = (pctNum * 100).toFixed(1) + '%';
+            const gb = pos === 1 ? '-' : getStat(item, ['gamesBehind'], 'displayValue');
+            const homeRec = getStat(item, ['Home', 'home'], 'displayValue');
+            const roadRec = getStat(item, ['Road', 'away'], 'displayValue');
+            const last10 = getStat(item, ['Last Ten Games', 'lasttengames'], 'displayValue');
+            const streak = getStat(item, ['streak'], 'displayValue');
+
+            // Color a la izquierda del número (Verde = Playoffs 1-6, Naranja = Play-In 7-10)
+            const colorBorde = pos <= 6 ? '#22c55e' : (pos <= 10 ? '#f59e0b' : 'transparent');
+            const colorRacha = String(streak).startsWith('W') || String(streak).startsWith('G') ? '#4ade80' : '#f87171';
+
             const eqInfo = listaEquipos.find(e => e.id === item.team.id);
             const logo = item.team.logos?.[0]?.href || eqInfo?.logos?.[0]?.href || '';
 
-            tbody.innerHTML += `<tr>
-                <td>${pos}</td>
-                <td style="display:flex; align-items:center; gap:8px;">
-                    <img src="${logo}" width="22" height="22">
-                    <strong>${item.team.displayName}</strong>
+            tbody.innerHTML += `<tr style="font-size:0.84rem;">
+                <td style="border-left: 4px solid ${colorBorde}; padding-left:8px; font-weight:bold;">${pos}</td>
+                <td style="display:flex; align-items:center; gap:7px; white-space:nowrap;">
+                    <img src="${logo}" width="20" height="20">
+                    <strong>${item.team.shortDisplayName || item.team.displayName}</strong>
                 </td>
-                <td>${g}</td>
+                <td><strong>${g}</strong></td>
                 <td>${p}</td>
-                <td>${zona}</td>
+                <td style="color:#38bdf8;">${pctStr}</td>
+                <td style="color:#94a3b8;">${gb}</td>
+                <td style="white-space:nowrap;">${homeRec}</td>
+                <td style="white-space:nowrap;">${roadRec}</td>
+                <td style="white-space:nowrap;">${last10}</td>
+                <td style="color:${colorRacha}; font-weight:bold;">${streak}</td>
             </tr>`;
         });
     };
     llenarTabla(db.standings.children[0].standings.entries, 'tablaEste');
     llenarTabla(db.standings.children[1].standings.entries, 'tablaOeste');
 }
+
 
 async function actualizarTodoManual() {
     const btn = document.getElementById('btnRefrescar');
