@@ -95,6 +95,10 @@ for eid, ev in week_dict.items():
         except Exception:
             pass
 
+try:
+    postseason = bajar(dec("aHR0cHM6Ly9zaXRlLmFwaS5lc3BuLmNvbS9hcGlzL3NpdGUvdjIvc3BvcnRzL2Jhc2tldGJhbGwvbmJhL3Njb3JlYm9hcmQ/c2Vhc29udHlwZT0zJmxpbWl0PTEwMA=="))
+except Exception:
+    postseason = {"events": []}
 
 
 todo = {
