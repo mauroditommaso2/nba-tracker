@@ -283,9 +283,17 @@ function renderComparador() {
         '</div>';
 
     const cardColumna = (d) => {
-        const filasQuinteto = d.quinteto.map(j =>
-            '<tr><td><strong>' + j.nombre + '</strong></td><td>' + j.pos + '</td><td>' + j.pts.toFixed(1) + '</td><td>' + j.reb.toFixed(1) + '</td><td>' + j.ast.toFixed(1) + '</td><td style="color:#38bdf8;">' + j.tpm.toFixed(1) + '</td></tr>'
-        ).join('');
+        const filasQuinteto = d.quinteto.map(j => {
+            const nomSafe = j.nombre.replace(/'/g, "\\'");
+            return '<tr onclick="abrirPerfilJugador(\'' + (j.id || '') + '\', \'' + nomSafe + '\', \'' + (d.eq?.id || '') + '\')" style="cursor:pointer;" onmouseover="this.style.background=\'#1e293b\'" onmouseout="this.style.background=\'transparent\'">' +
+                '<td><strong>' + j.nombre + '</strong></td>' +
+                '<td>' + j.pos + '</td>' +
+                '<td>' + j.pts.toFixed(1) + '</td>' +
+                '<td>' + j.reb.toFixed(1) + '</td>' +
+                '<td>' + j.ast.toFixed(1) + '</td>' +
+                '<td style="color:#38bdf8;">' + j.tpm.toFixed(1) + '</td>' +
+            '</tr>';
+        }).join('');
 
         return '<div class="copa-card" style="margin-bottom:0; border-top: 4px solid #' + (d.eq?.color || '38bdf8') + ';">' +
             '<div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">' +
