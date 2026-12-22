@@ -69,13 +69,14 @@ except Exception:
 rosters = {}
 cup_dict = {}
 week_dict = {}
+hist_dict = {}
 boxscores = {}
 
 ahora = datetime.now(timezone.utc)
 limite_pasado = ahora - timedelta(days=3)
 limite_futuro = ahora + timedelta(days=4)
+limite_logs = ahora - timedelta(days=24)
 
-# Descargar planteles, partidos de copa y partidos de la semana de cada equipo
 for t in teams["sports"][0]["leagues"][0]["teams"]:
     tid = t["team"]["id"]
     try:
@@ -90,30 +91,88 @@ for t in teams["sports"][0]["leagues"][0]["teams"]:
             f_ev = datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
             if limite_pasado <= f_ev <= limite_futuro:
                 week_dict[ev["id"]] = ev
+            st = ev.get("competitions", [{}])[0].get("status", {}).get("type", {}).get("state", "pre")
+            if st == "post" and limite_logs <= f_ev <= ahora:
+                hist_dict[ev["id"]] = ev
     except Exception:
         pass
 
-# Conservar cuotas pre-partido y descargar boxscores + winprobability
 prev_boxscores = {}
+prev_summaries = {}
 try:
     with open("nba_data.json", "r", encoding="utf-8") as f_old:
-        prev_boxscores = json.load(f_old).get("boxscores", {})
+        old_data = json.load(f_old)
+        prev_boxscores = old_data.get("boxscores", {})
 except Exception:
     pass
 
 ids_hoy = {s_ev["id"] for s_ev in scoreboard.get("events", [])}
-for eid, ev in week_dict.items():
-    st = ev.get("competitions", [{}])[0].get("status", {}).get("type", {}).get("state", "pre")
-    if st != "pre" or eid in ids_hoy:
-        try:
-            res_sum = bajar(u_sum + str(eid))
-            boxscores[eid] = res_sum.get("boxscore", {})
+todos_eids = set(week_dict.keys()) | set(hist_dict.keys()) | ids_hoy
+gamelogs = {}
+
+for eid in sorted(todos_eids, key=lambda x: (hist_dict.get(x) or week_dict.get(x) or {}).get("date", "")):
+    ev = week_dict.get(eid) or hist_dict.get(eid)
+    st = ev.get("competitions", [{}])[0].get("status", {}).get("type", {}).get("state", "pre") if ev else "in"
+    if st == "pre" and eid not in ids_hoy:
+        continue
+    try:
+        res_sum = bajar(u_sum + str(eid))
+        bs = res_sum.get("boxscore", {})
+        if eid in week_dict or eid in ids_hoy:
+            boxscores[eid] = bs
             pc_actual = res_sum.get("pickcenter", [])
             pc_previo = prev_boxscores.get(eid, {}).get("pickcenter", [])
             boxscores[eid]["pickcenter"] = pc_previo if (st != "pre" and pc_previo) else pc_actual
             boxscores[eid]["winprobability"] = res_sum.get("winprobability", [])
-        except Exception:
-            pass
+
+        # Extraer historial de ultimos 10 partidos por jugador si el juego termino
+        if st == "post" and bs.get("players"):
+            comp = ev["competitions"][0]
+            fecha_ev = ev["date"]
+            comps = comp.get("competitors", [])
+            for eq_box in bs["players"]:
+                tid_b = eq_box.get("team", {}).get("id")
+                rival = next((c for c in comps if c.get("team", {}).get("id") != tid_b), {})
+                propio = next((c for c in comps if c.get("team", {}).get("id") == tid_b), {})
+                r_abbr = rival.get("team", {}).get("abbreviation", "RIV")
+                r_logo = rival.get("team", {}).get("logo", "")
+                es_local = propio.get("homeAway") == "home"
+
+                sg = (eq_box.get("statistics") or [{}])[0]
+                keys = sg.get("names", [])
+                if "PTS" not in keys:
+                    continue
+                i_min = keys.index("MIN")
+                i_pts = keys.index("PTS")
+                i_reb = keys.index("REB")
+                i_ast = keys.index("AST")
+                i_3pt = keys.index("3PT")
+
+                for ath in sg.get("athletes", []):
+                    if ath.get("didNotPlay"):
+                        continue
+                    aid = ath.get("athlete", {}).get("id")
+                    sts = ath.get("stats", [])
+                    if not aid or len(sts) <= max(i_min, i_pts, i_reb, i_ast, i_3pt):
+                        continue
+                    tpm_val = int(sts[i_3pt].split("-")[0]) if "-" in str(sts[i_3pt]) else 0
+                    gamelogs.setdefault(aid, []).append({
+                        "d": fecha_ev,
+                        "r": r_abbr,
+                        "l": r_logo,
+                        "h": es_local,
+                        "min": sts[i_min],
+                        "pts": int(sts[i_pts] or 0),
+                        "reb": int(sts[i_reb] or 0),
+                        "ast": int(sts[i_ast] or 0),
+                        "tpm": tpm_val
+                    })
+    except Exception:
+        pass
+
+# Quedarse con los ultimos 10 partidos ordenados cronologicamente por jugador
+for aid in gamelogs:
+    gamelogs[aid] = sorted(gamelogs[aid], key=lambda x: x["d"])[-10:]
 
 todo = {
     "updated_at": ahora.isoformat(),
@@ -127,10 +186,11 @@ todo = {
     "rosters": rosters,
     "player_stats": player_stats,
     "boxscores": boxscores,
-    "rotowire": rotowire_data
+    "rotowire": rotowire_data,
+    "gamelogs": gamelogs
 }
 
 with open("nba_data.json", "w", encoding="utf-8") as f:
     json.dump(todo, f, ensure_ascii=False)
 
-print("EXITO! Planteles:", len(rosters), "| Boxscores:", len(boxscores), "| RotoWire:", len(rotowire_data))
+print("EXITO! Jugadores con ultimos 10 juegos:", len(gamelogs))
